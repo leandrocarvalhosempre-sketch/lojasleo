@@ -1,5 +1,5 @@
 -- ============================================================
--- NUVIX — Migration 0002: Row Level Security
+-- LOJASLEO — Migration 0002: Row Level Security
 -- ============================================================
 
 -- ---------- helper: is the current user an admin? ----------

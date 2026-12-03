@@ -1,4 +1,4 @@
-# NUVIX
+# LOJASLEO
 
 Loja virtual construída para começar com **custo zero**: GitHub (código) +
 Supabase (banco, auth, storage) + Vercel (deploy do frontend).
@@ -127,9 +127,9 @@ npm run start
 ```bash
 git init
 git add .
-git commit -m "NUVIX: plataforma completa"
+git commit -m "LOJASLEO: plataforma completa"
 git branch -M main
-git remote add origin https://github.com/SEU_USUARIO/nuvix.git
+git remote add origin https://github.com/SEU_USUARIO/lojasleo.git
 git push -u origin main
 ```
 
@@ -161,6 +161,6 @@ editar via SQL.
 ## LGPD
 
 Identificador de visitante é um UUID anônimo em cookie
-(`nuvix_visitor_id`). IP, quando armazenado, deve ser hasheado
+(`lojasleo_visitor_id`). IP, quando armazenado, deve ser hasheado
 (`ip_hash`) — nunca em texto puro.
 

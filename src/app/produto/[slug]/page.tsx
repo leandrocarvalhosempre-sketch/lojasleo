@@ -169,7 +169,7 @@ export default async function ProdutoPage({
             rating: r.rating,
             comment: r.comment,
             created_at: r.created_at,
-            author: (r.profiles as unknown as { full_name: string } | null)?.full_name ?? "Cliente NUVIX",
+            author: (r.profiles as unknown as { full_name: string } | null)?.full_name ?? "Cliente LOJASLEO",
           }))
         }
       />

@@ -2,9 +2,9 @@ import Link from "next/link";
 
 const columns = [
   {
-    title: "NUVIX",
+    title: "LOJASLEO",
     links: [
-      { href: "/sobre", label: "Sobre a NUVIX" },
+      { href: "/sobre", label: "Sobre a LOJASLEO" },
       { href: "/contato", label: "Contato" },
       { href: "/faq", label: "Perguntas frequentes" },
     ],
@@ -54,7 +54,7 @@ export function SiteFooter() {
         ))}
       </div>
       <div className="border-t border-border px-4 py-4 text-center text-xs text-muted md:px-6">
-        © {new Date().getFullYear()} NUVIX. Todos os direitos reservados.
+        © {new Date().getFullYear()} LOJASLEO. Todos os direitos reservados.
       </div>
     </footer>
   );

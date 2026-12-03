@@ -51,7 +51,7 @@ export default async function BuscaPage({
 
       <div className="mt-6">
         {q.length === 0 ? (
-          <p className="text-muted">Digite algo para buscar no catálogo NUVIX.</p>
+          <p className="text-muted">Digite algo para buscar no catálogo LOJASLEO.</p>
         ) : products.length === 0 ? (
           <p className="text-muted">Nenhum produto encontrado para &quot;{q}&quot;.</p>
         ) : (

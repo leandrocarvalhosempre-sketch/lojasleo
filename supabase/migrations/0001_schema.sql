@@ -1,5 +1,5 @@
 -- ============================================================
--- NUVIX — Migration 0001: Core schema
+-- LOJASLEO — Migration 0001: Core schema
 -- ============================================================
 create extension if not exists "pgcrypto";
 

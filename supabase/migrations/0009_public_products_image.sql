@@ -1,5 +1,5 @@
 -- ============================================================
--- NUVIX — Migration 0009: Imagem principal na view pública
+-- LOJASLEO — Migration 0009: Imagem principal na view pública
 -- Corrige uma lacuna: as listagens (home, loja, categoria, busca)
 -- usavam public_products, que não trazia nenhuma imagem — os cards
 -- apareciam sempre sem foto. Recriamos a view (CREATE OR REPLACE,

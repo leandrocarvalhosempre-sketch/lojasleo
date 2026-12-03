@@ -27,7 +27,7 @@ export function AddToCartButton({
     const visitorId =
       document.cookie
         .split("; ")
-        .find((row) => row.startsWith("nuvix_visitor_id="))
+        .find((row) => row.startsWith("lojasleo_visitor_id="))
         ?.split("=")[1] ?? crypto.randomUUID();
 
     await supabase.rpc("register_analytics_event", {
@@ -63,7 +63,7 @@ export function AddToCartButton({
         onClick={handleAddToCart}
         className="w-full rounded-full border border-primary px-6 py-3 font-medium text-primary hover:bg-primary hover:text-base"
       >
-        {added ? "Adicionado ✓" : "Adicionar ao carrinho"}
+        {added ? "Adicionado âœ“" : "Adicionar ao carrinho"}
       </button>
     </div>
   );

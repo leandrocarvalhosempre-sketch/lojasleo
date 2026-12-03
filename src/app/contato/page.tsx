@@ -12,7 +12,7 @@ export default async function ContatoPage() {
 
   const map = Object.fromEntries((settings ?? []).map((s) => [s.key, s.value]));
   const whatsapp = map.whatsapp_number as string | undefined;
-  const email = (map.store_email as string) ?? "contato@nuvix.com.br";
+  const email = (map.store_email as string) ?? "contato@lojasleo.com.br";
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-12 md:px-6">

@@ -61,7 +61,7 @@ export default function CheckoutPage() {
       const visitorId =
         document.cookie
           .split("; ")
-          .find((row) => row.startsWith("nuvix_visitor_id="))
+          .find((row) => row.startsWith("lojasleo_visitor_id="))
           ?.split("=")[1] ?? crypto.randomUUID();
       items.forEach((item) => {
         supabase.rpc("register_analytics_event", {

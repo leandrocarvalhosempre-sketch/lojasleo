@@ -1,12 +1,12 @@
-export const metadata = { title: "Sobre a NUVIX" };
+export const metadata = { title: "Sobre a LOJASLEO" };
 
 export default function SobrePage() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-12 md:px-6">
-      <h1 className="font-display text-2xl font-700">Sobre a NUVIX</h1>
+      <h1 className="font-display text-2xl font-700">Sobre a LOJASLEO</h1>
       <div className="mt-4 space-y-4 text-muted">
         <p>
-          A NUVIX nasceu com um objetivo simples: facilitar o dia a dia das
+          A LOJASLEO nasceu com um objetivo simples: facilitar o dia a dia das
           pessoas com produtos práticos, preço justo e informação clara.
         </p>
         <p>

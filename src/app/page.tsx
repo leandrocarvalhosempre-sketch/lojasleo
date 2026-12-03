@@ -44,7 +44,7 @@ export default async function HomePage() {
                 href="/sobre"
                 className="rounded-full border border-border px-6 py-3 text-text hover:border-primary"
               >
-                Conhecer a NUVIX
+                Conhecer a LOJASLEO
               </Link>
             </div>
           </div>

@@ -22,13 +22,13 @@ export const metadata: Metadata = {
     process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"
   ),
   title: {
-    default: "NUVIX — Praticidade, variedade e preço justo",
-    template: "%s | NUVIX",
+    default: "LOJASLEO — Praticidade, variedade e preço justo",
+    template: "%s | LOJASLEO",
   },
   description:
-    "NUVIX é uma loja online com produtos que facilitam o seu dia, preço competitivo e entrega para todo o Brasil.",
+    "LOJASLEO é uma loja online com produtos que facilitam o seu dia, preço competitivo e entrega para todo o Brasil.",
   openGraph: {
-    siteName: "NUVIX",
+    siteName: "LOJASLEO",
     type: "website",
     locale: "pt_BR",
   },

@@ -2,8 +2,8 @@
 // hardcoded. Falls back to NEXT_PUBLIC_WHATSAPP_FALLBACK only if unset.
 export function buildWhatsAppLink(number: string, productName?: string) {
   const message = productName
-    ? `Olá! Vim pela NUVIX e gostaria de saber mais sobre o produto: ${productName}.`
-    : "Olá! Vim pela NUVIX e gostaria de saber mais.";
+    ? `Olá! Vim pela LOJASLEO e gostaria de saber mais sobre o produto: ${productName}.`
+    : "Olá! Vim pela LOJASLEO e gostaria de saber mais.";
   const clean = number.replace(/\D/g, "");
   return `https://wa.me/${clean}?text=${encodeURIComponent(message)}`;
 }

@@ -1,5 +1,5 @@
 -- ============================================================
--- NUVIX — Migration 0010: Frete configurável, TikTok e correções
+-- LOJASLEO — Migration 0010: Frete configurável, TikTok e correções
 -- 1) Corrige ambiguidade de nomes (RETURNS TABLE x colunas) em
 --    register_product_view() e create_order() usando
 --    #variable_conflict use_column.

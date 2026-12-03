@@ -7,7 +7,7 @@ export default function PoliticaPrivacidadePage() {
 
       <div className="mt-4 space-y-4 text-sm">
         <p>
-          A NUVIX coleta apenas os dados necessários para operar a loja:
+          A LOJASLEO coleta apenas os dados necessários para operar a loja:
           informações de conta (nome, e-mail, telefone), endereços de entrega
           e histórico de pedidos.
         </p>

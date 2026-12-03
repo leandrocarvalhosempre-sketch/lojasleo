@@ -1,5 +1,5 @@
 /**
- * NUVIX — Motor de precificação
+ * LOJASLEO — Motor de precificação
  *
  * Fonte única da fórmula de preço, usada tanto no frontend (calculadora
  * interativa) quanto no backend (validação/recálculo). Nunca duplicar

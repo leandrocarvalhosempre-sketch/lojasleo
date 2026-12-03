@@ -1,5 +1,5 @@
 -- ============================================================
--- NUVIX — Migration 0004: Storage bucket for product images
+-- LOJASLEO — Migration 0004: Storage bucket for product images
 -- ============================================================
 insert into storage.buckets (id, name, public)
 values ('product-images', 'product-images', true)

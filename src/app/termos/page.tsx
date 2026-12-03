@@ -6,7 +6,7 @@ export default function TermosPage() {
       <h1 className="font-display text-2xl font-700 text-text">Termos de Uso</h1>
       <div className="mt-4 space-y-4 text-sm">
         <p>
-          Ao usar o site da NUVIX, você concorda com estes termos. Os preços e
+          Ao usar o site da LOJASLEO, você concorda com estes termos. Os preços e
           a disponibilidade de estoque podem mudar sem aviso prévio até a
           confirmação do pedido.
         </p>

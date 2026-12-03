@@ -1,5 +1,5 @@
 -- ============================================================
--- NUVIX — Migration 0007: Reviews reais (compra verificada) + moderação
+-- LOJASLEO — Migration 0007: Reviews reais (compra verificada) + moderação
 -- + agregação de clientes para o admin.
 -- Substitui APENAS a policy de insert de reviews criada em 0002
 -- (fica mais restritiva); não mexe em mais nada.

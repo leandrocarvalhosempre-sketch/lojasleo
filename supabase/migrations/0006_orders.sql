@@ -1,5 +1,5 @@
 -- ============================================================
--- NUVIX — Migration 0006: Pedidos (create_order + admin status update)
+-- LOJASLEO — Migration 0006: Pedidos (create_order + admin status update)
 -- Não substitui nada existente. Adiciona o caminho seguro de criação
 -- de pedido: preço, estoque e cupom são sempre revalidados aqui dentro,
 -- nunca confiados a partir do carrinho do navegador.

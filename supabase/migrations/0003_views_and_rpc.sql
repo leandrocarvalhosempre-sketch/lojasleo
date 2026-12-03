@@ -1,5 +1,5 @@
 -- ============================================================
--- NUVIX — Migration 0003: Public view + secure RPC functions
+-- LOJASLEO — Migration 0003: Public view + secure RPC functions
 -- ============================================================
 
 -- ---------- Public-safe product view ----------

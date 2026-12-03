@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { createClient } from "@/lib/supabase/client";
 
-const VISITOR_COOKIE = "nuvix_visitor_id";
+const VISITOR_COOKIE = "lojasleo_visitor_id";
 
 function getOrCreateVisitorId(): string {
   const existing = document.cookie

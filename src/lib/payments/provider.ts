@@ -1,5 +1,5 @@
 /**
- * NUVIX — Camada de pagamento
+ * LOJASLEO — Camada de pagamento
  *
  * Nenhum gateway real está integrado ainda. Esta interface existe para que,
  * quando um gateway (Pix/cartão/boleto) for contratado, baste implementar

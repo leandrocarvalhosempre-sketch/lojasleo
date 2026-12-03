@@ -1,6 +1,6 @@
 import type { Config } from "tailwindcss";
 
-// NUVIX design tokens — see README "Identidade visual" for rationale.
+// LOJASLEO design tokens — see README "Identidade visual" for rationale.
 const config: Config = {
   content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
   theme: {

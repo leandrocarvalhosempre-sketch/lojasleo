@@ -1,5 +1,5 @@
 -- ============================================================
--- NUVIX — Migration 0005: Demo seed data
+-- LOJASLEO — Migration 0005: Demo seed data
 -- All rows are flagged is_demo = true and clearly labeled.
 -- Safe to delete at any time: delete from products where is_demo = true;
 -- ============================================================
@@ -14,9 +14,9 @@ select
   'Suporte de Celular Articulado (Produto de demonstração)',
   'suporte-celular-articulado-demo',
   'DEMO-001',
-  'Produto de demonstração usado apenas para testar a plataforma NUVIX. Não representa estoque real.',
+  'Produto de demonstração usado apenas para testar a plataforma LOJASLEO. Não representa estoque real.',
   'Produto de demonstração',
-  c.id, 'NUVIX Demo', 39.90, 59.90, 14.00, 50, 'ativo', true, 7
+  c.id, 'LOJASLEO Demo', 39.90, 59.90, 14.00, 50, 'ativo', true, 7
 from categories c where c.slug = 'acessorios-celular'
 on conflict (slug) do nothing;
 
@@ -25,14 +25,14 @@ select
   'Luminária LED Inteligente (Produto de demonstração)',
   'luminaria-led-inteligente-demo',
   'DEMO-002',
-  'Produto de demonstração usado apenas para testar a plataforma NUVIX. Não representa estoque real.',
+  'Produto de demonstração usado apenas para testar a plataforma LOJASLEO. Não representa estoque real.',
   'Produto de demonstração',
-  c.id, 'NUVIX Demo', 89.90, null, 32.00, 20, 'ativo', true, 10
+  c.id, 'LOJASLEO Demo', 89.90, null, 32.00, 20, 'ativo', true, 10
 from categories c where c.slug = 'casa-inteligente'
 on conflict (slug) do nothing;
 
 insert into settings (key, value) values
   ('whatsapp_number', '"5500000000000"'),
-  ('store_name', '"NUVIX"'),
+  ('store_name', '"LOJASLEO"'),
   ('view_dedupe_minutes', '30')
 on conflict (key) do nothing;
