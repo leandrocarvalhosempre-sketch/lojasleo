@@ -10,7 +10,7 @@ export function SiteHeader() {
     <header className="sticky top-0 z-40 border-b border-border bg-base/90 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3 md:px-6">
         <Link href="/" className="font-display text-xl font-700 tracking-tight text-text">
-          NUV<span className="text-primary">IX</span>
+          LOJAS<span className="text-primary">LEO</span>
         </Link>
 
         <nav className="hidden flex-1 items-center gap-6 font-body text-sm text-muted md:flex">

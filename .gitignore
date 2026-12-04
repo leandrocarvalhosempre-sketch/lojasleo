@@ -1,5 +1,6 @@
 # dependencies
 /node_modules
+/backend/node_modules/
 /.pnp
 .pnp.js
 
@@ -35,3 +36,7 @@ next-env.d.ts
 # supabase local
 supabase/.branches
 supabase/.temp
+
+# backend runtime files
+/backend/logs/
+/backend/database/*.sqlite

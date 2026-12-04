@@ -32,7 +32,7 @@ export function SiteFooter() {
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 md:grid-cols-4 md:px-6">
         <div>
           <p className="font-display text-lg font-700">
-            NUV<span className="text-primary">IX</span>
+            LOJAS<span className="text-primary">LEO</span>
           </p>
           <p className="mt-2 text-sm text-muted">
             Produtos que facilitam o seu dia. Praticidade, variedade e preço justo.

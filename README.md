@@ -96,7 +96,7 @@ Copie `.env.example` para `.env.local`:
 ```
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
-SUPABASE_SERVICE_ROLE_KEY=
+SUPABASE_SECRET_KEY=
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
 ```
 
@@ -151,7 +151,7 @@ editar via SQL.
 - Preço, custo, estoque, papel do usuário e desconto nunca são confiados
   quando vêm do navegador — toda mutação sensível passa por RLS ou por uma
   RPC `SECURITY DEFINER` que valida no Postgres.
-- `SUPABASE_SERVICE_ROLE_KEY` só existe em `src/lib/supabase/admin.ts`,
+- `SUPABASE_SECRET_KEY` só existe em `src/lib/supabase/admin.ts`,
   marcado com `import "server-only"`.
 - Cliente comum não acessa fornecedores, custo, margem ou logs — bloqueado
   pela RLS e pela view `public_products`.
