@@ -22,6 +22,19 @@ function atualizarNavbar() {
     item.textContent = usuario ? usuario.nome : '';
   });
 
+  // O botão do painel NÃO existe no HTML: só é criado aqui quando o admin está logado.
+  // (Quem não é admin nunca vê esse link na página.)
+  document.querySelectorAll('[data-extra-menu]').forEach((lugar) => {
+    lugar.replaceChildren();
+    if (estado !== 'admin') return;
+
+    const botao = document.createElement('a');
+    botao.className = 'btn btn-primary';
+    botao.href = '/html/admin-produtos.html';
+    botao.textContent = 'Painel admin';
+    lugar.appendChild(botao);
+  });
+
   // Botões "Sair"
   document.querySelectorAll('[data-acao="sair"]').forEach((botao) => {
     botao.addEventListener('click', sair);

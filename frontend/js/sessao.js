@@ -32,15 +32,22 @@ function sair() {
 }
 
 // Protege páginas de admin: confere no SERVIDOR se o token ainda vale
-// e se o perfil é admin. Se não for, manda para o login do admin.
+// e se o perfil é admin.
+//  - Sem login ou token inválido: limpa a sessão e vai para o login.
+//  - Cliente comum (login válido, mas não é admin): volta para a loja.
 async function exigirAdmin() {
+  let usuario;
   try {
-    const { usuario } = await api('GET', '/auth/perfil');
-    if (usuario.perfil !== 'admin') throw new Error('Sem permissão');
-    return usuario;
+    usuario = (await api('GET', '/auth/perfil')).usuario;
   } catch (erro) {
     limparSessao();
-    window.location.href = '/html/admin-login.html';
+    window.location.href = '/html/login.html';
     return null;
   }
+
+  if (usuario.perfil !== 'admin') {
+    window.location.href = '/html/loja.html';
+    return null;
+  }
+  return usuario;
 }

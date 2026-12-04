@@ -26,6 +26,11 @@ const config = {
 
   // Quantos minutos o link de recuperação de senha vale
   recuperacaoMinutos: 30,
+
+  // Conta do administrador (criada automaticamente ao ligar o servidor)
+  adminNome: process.env.ADMIN_NOME || 'Administrador',
+  adminEmail: (process.env.ADMIN_EMAIL || '').trim().toLowerCase(),
+  adminSenha: process.env.ADMIN_SENHA || '',
 };
 
 // Exporta para que outros arquivos possam usar com require()

@@ -42,6 +42,11 @@ async function atualizarSenha(id, senhaHash) {
   ]);
 }
 
+// Troca o perfil de um usuário ('admin' ou 'usuario')
+async function atualizarPerfil(id, perfil) {
+  await db.executar('UPDATE usuarios SET perfil = ? WHERE id = ?', [perfil, id]);
+}
+
 module.exports = {
   criar,
   buscarPorEmail,
@@ -49,4 +54,5 @@ module.exports = {
   listar,
   contar,
   atualizarSenha,
+  atualizarPerfil,
 };

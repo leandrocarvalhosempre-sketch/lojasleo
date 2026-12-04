@@ -6,6 +6,7 @@ const config = require('./config');
 const logger = require('./utils/logger');
 const db = require('./database/database');
 const { criarTabelas } = require('./database/schema');
+const { garantirAdmin } = require('./services/adminService');
 const rotas = require('./routes');
 const { rotaNaoEncontrada, tratarErros } = require('./middleware/tratamentoErros');
 
@@ -34,6 +35,7 @@ app.use(tratarErros);
 async function iniciar() {
   await db.conectar();
   await criarTabelas();
+  await garantirAdmin();
   logger.info('Banco de dados pronto');
 
   app.listen(config.porta, () => {

@@ -21,7 +21,8 @@ function hashDoToken(token) {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
 
-// Cadastra um usuário. O PRIMEIRO usuário do sistema vira administrador.
+// Cadastra um cliente. O cadastro público SEMPRE cria o perfil 'usuario':
+// administrador só existe pela configuração do .env (adminService.js).
 async function cadastrar(dados) {
   // Normaliza o e-mail ANTES de validar (tira espaços e põe em minúsculas)
   const email = normalizarEmail(dados.email);
@@ -33,12 +34,11 @@ async function cadastrar(dados) {
     throw new ErroHttp(409, 'Este e-mail já está cadastrado');
   }
 
-  const perfil = (await usuarioModel.contar()) === 0 ? 'admin' : 'usuario';
   const id = await usuarioModel.criar({
     nome: dados.nome.trim(),
     email,
     senhaHash: await senhaService.gerarHash(dados.senha),
-    perfil,
+    perfil: 'usuario',
   });
 
   const usuario = await usuarioModel.buscarPorId(id);
