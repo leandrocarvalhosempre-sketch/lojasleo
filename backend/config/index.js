@@ -1,17 +1,31 @@
 // Carrega as variáveis do arquivo .env para process.env
 require('dotenv').config();
 
+const ambiente = process.env.AMBIENTE || 'desenvolvimento';
+
+// Em produção é proibido usar o segredo padrão: seria uma falha de segurança
+if (ambiente === 'producao' && !process.env.JWT_SEGREDO) {
+  throw new Error('Defina JWT_SEGREDO no .env antes de rodar em produção.');
+}
+
 // Objeto com todas as configurações do sistema.
 // Se a variável não existir no .env, usamos o valor padrão (depois do ||).
 const config = {
   porta: process.env.PORTA || 3000,
-  ambiente: process.env.AMBIENTE || 'desenvolvimento',
+  ambiente,
 
   // Qual banco usar: 'sqlite' (desenvolvimento), futuramente 'postgres' ou 'mysql'
   dbClient: process.env.DB_CLIENT || 'sqlite',
 
   // Onde fica o arquivo do SQLite (relativo à pasta backend)
   dbArquivo: process.env.DB_ARQUIVO || 'database/leoagents.sqlite',
+
+  // Autenticação (JWT)
+  jwtSegredo: process.env.JWT_SEGREDO || 'segredo-apenas-para-desenvolvimento',
+  jwtExpiracao: process.env.JWT_EXPIRACAO || '1d',
+
+  // Quantos minutos o link de recuperação de senha vale
+  recuperacaoMinutos: 30,
 };
 
 // Exporta para que outros arquivos possam usar com require()

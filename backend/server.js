@@ -20,6 +20,9 @@ app.use(express.json());
 // Todas as rotas da API começam com /api
 app.use('/api', rotas);
 
+// A página inicial (http://localhost:3000) abre a loja
+app.get('/', (req, res) => res.redirect('/html/loja.html'));
+
 // Serve a pasta frontend (HTML, CSS, JS) como site
 app.use(express.static(path.join(__dirname, '..', 'frontend')));
 

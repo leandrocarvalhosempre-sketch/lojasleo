@@ -60,6 +60,31 @@ async function criarTabelas() {
       FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
     )
   `);
+
+  // Pedidos de recuperação de senha (guardamos só o HASH do token, nunca o token)
+  await db.executar(`
+    CREATE TABLE IF NOT EXISTS recuperacao_senha (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      usuario_id INTEGER NOT NULL,
+      token_hash TEXT NOT NULL UNIQUE,
+      expira_em TEXT NOT NULL,
+      usado INTEGER NOT NULL DEFAULT 0,
+      criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+    )
+  `);
+  // Produtos à venda (preço guardado em CENTAVOS para evitar erros de decimal)
+  await db.executar(`
+    CREATE TABLE IF NOT EXISTS produtos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      nome TEXT NOT NULL,
+      descricao TEXT,
+      preco_centavos INTEGER NOT NULL,
+      imagem_url TEXT,
+      ativo INTEGER NOT NULL DEFAULT 1,
+      criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
 }
 
 module.exports = { criarTabelas };

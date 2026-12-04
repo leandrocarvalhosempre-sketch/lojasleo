@@ -1,0 +1,27 @@
+/* Estilos próprios do LeoAgents AI.
+   O visual principal vem do Bootstrap 5; aqui só ajustes pequenos. */
+
+/* Fundo claro em todas as páginas */
+body {
+  background-color: #f5f7fa;
+}
+
+/* Cartão de produto: imagem com altura fixa para alinhar a grade */
+.produto-imagem {
+  height: 180px;
+  object-fit: cover;
+  background-color: #e9ecef;
+}
+
+/* Preço em destaque */
+.produto-preco {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #198754;
+}
+
+/* Caixa central das páginas de login e cadastro */
+.caixa-login {
+  max-width: 420px;
+  margin: 60px auto;
+}

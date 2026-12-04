@@ -1,0 +1,45 @@
+// Model de produtos: só funções que mexem na tabela "produtos".
+const db = require('../database/database');
+
+// Cria um produto e devolve o id
+async function criar({ nome, descricao, precoCentavos, imagemUrl }) {
+  const resultado = await db.executar(
+    'INSERT INTO produtos (nome, descricao, preco_centavos, imagem_url) VALUES (?, ?, ?, ?)',
+    [nome, descricao || null, precoCentavos, imagemUrl || null]
+  );
+  return resultado.id;
+}
+
+// Lista só os produtos ativos (o que o cliente vê na loja)
+function listarAtivos() {
+  return db.buscarTodos('SELECT * FROM produtos WHERE ativo = 1 ORDER BY id DESC');
+}
+
+// Lista todos, inclusive inativos (o que o admin vê)
+function listarTodos() {
+  return db.buscarTodos('SELECT * FROM produtos ORDER BY id DESC');
+}
+
+// Busca um produto pelo id
+function buscarPorId(id) {
+  return db.buscarUm('SELECT * FROM produtos WHERE id = ?', [id]);
+}
+
+// Atualiza um produto; devolve true se encontrou e alterou
+async function atualizar(id, { nome, descricao, precoCentavos, imagemUrl, ativo }) {
+  const resultado = await db.executar(
+    `UPDATE produtos
+     SET nome = ?, descricao = ?, preco_centavos = ?, imagem_url = ?, ativo = ?
+     WHERE id = ?`,
+    [nome, descricao || null, precoCentavos, imagemUrl || null, ativo ? 1 : 0, id]
+  );
+  return resultado.alteracoes > 0;
+}
+
+// Exclui um produto; devolve true se algo foi excluído
+async function excluir(id) {
+  const resultado = await db.executar('DELETE FROM produtos WHERE id = ?', [id]);
+  return resultado.alteracoes > 0;
+}
+
+module.exports = { criar, listarAtivos, listarTodos, buscarPorId, atualizar, excluir };

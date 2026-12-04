@@ -1,5 +1,5 @@
 // Model de usuários: só funções que mexem na tabela "usuarios".
-// Nenhuma regra de negócio aqui (ex: validar senha fica no controller/service).
+// Nenhuma regra de negócio aqui (ex: validar senha fica no service).
 const db = require('../database/database');
 
 // Cria um usuário e devolve o id dele
@@ -28,4 +28,25 @@ function listar() {
   );
 }
 
-module.exports = { criar, buscarPorEmail, buscarPorId, listar };
+// Conta quantos usuários existem (usado para tornar o 1º usuário admin)
+async function contar() {
+  const linha = await db.buscarUm('SELECT COUNT(*) AS total FROM usuarios');
+  return Number(linha.total);
+}
+
+// Troca o hash da senha de um usuário
+async function atualizarSenha(id, senhaHash) {
+  await db.executar('UPDATE usuarios SET senha_hash = ? WHERE id = ?', [
+    senhaHash,
+    id,
+  ]);
+}
+
+module.exports = {
+  criar,
+  buscarPorEmail,
+  buscarPorId,
+  listar,
+  contar,
+  atualizarSenha,
+};
