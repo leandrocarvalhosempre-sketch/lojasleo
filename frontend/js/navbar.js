@@ -30,7 +30,7 @@ function atualizarNavbar() {
 
     const botao = document.createElement('a');
     botao.className = 'btn btn-primary';
-    botao.href = '/html/admin-produtos.html';
+    botao.href = '/html/admin.html';
     botao.textContent = 'Painel admin';
     lugar.appendChild(botao);
   });

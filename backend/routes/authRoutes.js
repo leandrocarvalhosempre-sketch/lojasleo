@@ -2,14 +2,20 @@
 const express = require('express');
 const authController = require('../controllers/authController');
 const { autenticar } = require('../middleware/autenticacao');
+const { limitar } = require('../middleware/limitador');
 
 const router = express.Router();
 
+// Limites por IP contra tentativas repetidas (adivinhar senha, spam de cadastro)
+const limiteLogin = limitar({ maximo: 20, janelaMinutos: 15 });
+const limiteCadastro = limitar({ maximo: 10, janelaMinutos: 60 });
+const limiteRecuperacao = limitar({ maximo: 5, janelaMinutos: 15 });
+
 // Rotas públicas (qualquer pessoa acessa)
-router.post('/cadastro', authController.cadastrar);
-router.post('/login', authController.login);
-router.post('/esqueci-senha', authController.esqueciSenha);
-router.post('/redefinir-senha', authController.redefinirSenha);
+router.post('/cadastro', limiteCadastro, authController.cadastrar);
+router.post('/login', limiteLogin, authController.login);
+router.post('/esqueci-senha', limiteRecuperacao, authController.esqueciSenha);
+router.post('/redefinir-senha', limiteRecuperacao, authController.redefinirSenha);
 
 // Rota protegida (precisa estar logado)
 router.get('/perfil', autenticar, authController.perfil);

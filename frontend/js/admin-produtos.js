@@ -1,90 +1,121 @@
-// admin-produtos.js - lógica do painel do admin: listar, criar, editar e excluir produtos.
-// Depende de api.js, sessao.js e navbar.js.
+// admin-produtos.js - seção "Produtos": lista, busca, novo, editar, ocultar e excluir.
+// Depende de api.js, utilidades.js e admin-menu.js (função mostrarAviso).
 
-const form = document.getElementById('form-produto');
-const corpoTabela = document.getElementById('tabela-produtos');
-const alerta = document.getElementById('alerta');
+const areaLista = document.getElementById('produtos-lista-area');
+const areaForm = document.getElementById('produtos-form-area');
+const formProduto = document.getElementById('form-produto');
+const tabelaProdutos = document.getElementById('tabela-produtos');
+const campoBusca = document.getElementById('busca-produto');
 const tituloForm = document.getElementById('titulo-form');
-const botaoCancelar = document.getElementById('btn-cancelar');
 
-const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
-
-// Guarda a lista atual para podermos preencher o formulário ao editar
-let produtos = [];
+// Produtos carregados do servidor
+let listaProdutos = [];
 // Id do produto em edição (null = estamos criando um novo)
 let idEmEdicao = null;
 
-// Mostra mensagem (tipo: 'success' ou 'danger')
-function mostrarAlerta(mensagem, tipo) {
-  alerta.textContent = mensagem;
-  alerta.className = 'alert alert-' + tipo;
+// Alterna entre a lista e o formulário
+function mostrarLista() {
+  areaLista.hidden = false;
+  areaForm.hidden = true;
+}
+function mostrarFormulario() {
+  areaLista.hidden = true;
+  areaForm.hidden = false;
 }
 
-// Volta o formulário para o modo "novo produto"
-function limparFormulario() {
-  form.reset();
+// Abre o formulário vazio para cadastrar um produto novo
+function novoProduto() {
+  formProduto.reset();
   idEmEdicao = null;
-  document.getElementById('ativo').checked = true;
+  document.getElementById('prod-ativo').checked = true;
   tituloForm.textContent = 'Novo produto';
-  botaoCancelar.classList.add('d-none');
+  mostrarFormulario();
+  document.getElementById('prod-nome').focus();
 }
 
-// Preenche o formulário com um produto para editar
+// Abre o formulário preenchido com um produto existente
 function iniciarEdicao(produto) {
   idEmEdicao = produto.id;
-  document.getElementById('nome').value = produto.nome;
-  document.getElementById('descricao').value = produto.descricao || '';
-  document.getElementById('preco').value = produto.preco;
-  document.getElementById('imagem').value = produto.imagem_url || '';
-  document.getElementById('ativo').checked = produto.ativo;
-  tituloForm.textContent = 'Editando produto #' + produto.id;
-  botaoCancelar.classList.remove('d-none');
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  document.getElementById('prod-nome').value = produto.nome;
+  document.getElementById('prod-preco').value = produto.preco;
+  document.getElementById('prod-descricao').value = produto.descricao || '';
+  document.getElementById('prod-imagem').value = produto.imagem_url || '';
+  document.getElementById('prod-ativo').checked = produto.ativo;
+  tituloForm.textContent = 'Editando: ' + produto.nome;
+  mostrarFormulario();
 }
 
-// Cria um botão pequeno para a tabela
-function criarBotao(texto, classe, aoClicar) {
-  const botao = document.createElement('button');
-  botao.type = 'button';
-  botao.className = 'btn btn-sm ' + classe;
-  botao.textContent = texto;
-  botao.addEventListener('click', aoClicar);
-  return botao;
-}
-
-// Desenha a tabela de produtos
+// Desenha a tabela (respeitando o texto digitado na busca)
 function desenharTabela() {
-  corpoTabela.replaceChildren();
+  const termo = campoBusca.value.trim().toLowerCase();
+  const filtrados = listaProdutos.filter((p) => p.nome.toLowerCase().includes(termo));
 
-  produtos.forEach((produto) => {
-    const linha = document.createElement('tr');
+  document.getElementById('produtos-contagem').textContent = '(' + filtrados.length + ')';
+  tabelaProdutos.replaceChildren();
 
-    const nome = document.createElement('td');
-    nome.textContent = produto.nome;
+  if (filtrados.length === 0) {
+    const linhaVazia = criarElemento('tr');
+    const celula = criarElemento('td', 'text-muted text-center py-4', 'Nenhum produto encontrado.');
+    celula.colSpan = 4;
+    linhaVazia.appendChild(celula);
+    tabelaProdutos.appendChild(linhaVazia);
+    return;
+  }
 
-    const preco = document.createElement('td');
-    preco.textContent = moeda.format(produto.preco);
+  filtrados.forEach((produto) => {
+    const linha = criarElemento('tr');
 
-    const status = document.createElement('td');
-    status.textContent = produto.ativo ? 'Ativo' : 'Oculto';
+    const celulaNome = criarElemento('td', '', produto.nome);
+    if (produto.descricao) {
+      celulaNome.appendChild(criarElemento('div', 'small text-muted', produto.descricao));
+    }
 
-    const acoes = document.createElement('td');
-    acoes.className = 'text-end';
-    acoes.append(
+    const celulaStatus = criarElemento('td');
+    celulaStatus.appendChild(
+      criarElemento(
+        'span',
+        'badge ' + (produto.ativo ? 'text-bg-success' : 'text-bg-secondary'),
+        produto.ativo ? 'Ativo' : 'Oculto'
+      )
+    );
+
+    const celulaAcoes = criarElemento('td', 'text-end text-nowrap');
+    celulaAcoes.append(
       criarBotao('Editar', 'btn-outline-primary me-1', () => iniciarEdicao(produto)),
+      criarBotao(produto.ativo ? 'Ocultar' : 'Mostrar', 'btn-outline-secondary me-1', () =>
+        alternarVisibilidade(produto)
+      ),
       criarBotao('Excluir', 'btn-outline-danger', () => excluirProduto(produto))
     );
 
-    linha.append(nome, preco, status, acoes);
-    corpoTabela.appendChild(linha);
+    linha.append(celulaNome, criarElemento('td', '', moeda.format(produto.preco)), celulaStatus, celulaAcoes);
+    tabelaProdutos.appendChild(linha);
   });
 }
 
-// Busca a lista no servidor (rota do admin: traz também os ocultos)
-async function carregar() {
+// Busca os produtos no servidor (rota do admin: traz também os ocultos)
+async function carregarProdutos() {
   const dados = await api('GET', '/produtos/admin');
-  produtos = dados.produtos;
+  listaProdutos = dados.produtos;
+  mostrarLista();
   desenharTabela();
+}
+
+// Mostra ou esconde o produto na loja, sem abrir o formulário
+async function alternarVisibilidade(produto) {
+  try {
+    await api('PUT', '/produtos/' + produto.id, {
+      nome: produto.nome,
+      descricao: produto.descricao,
+      preco: produto.preco,
+      imagem_url: produto.imagem_url,
+      ativo: !produto.ativo,
+    });
+    mostrarAviso(produto.ativo ? 'Produto ocultado da loja' : 'Produto visível na loja', 'success');
+    await carregarProdutos();
+  } catch (erro) {
+    mostrarAviso(erro.message, 'danger');
+  }
 }
 
 // Exclui depois de pedir confirmação
@@ -92,43 +123,39 @@ async function excluirProduto(produto) {
   if (!window.confirm('Excluir "' + produto.nome + '"?')) return;
   try {
     await api('DELETE', '/produtos/' + produto.id);
-    mostrarAlerta('Produto excluído', 'success');
-    await carregar();
+    mostrarAviso('Produto excluído', 'success');
+    await carregarProdutos();
   } catch (erro) {
-    mostrarAlerta(erro.message, 'danger');
+    mostrarAviso(erro.message, 'danger');
   }
 }
 
 // Salvar: cria (POST) ou edita (PUT) conforme idEmEdicao
-form.addEventListener('submit', async (evento) => {
+formProduto.addEventListener('submit', async (evento) => {
   evento.preventDefault();
 
   const dados = {
-    nome: document.getElementById('nome').value,
-    descricao: document.getElementById('descricao').value,
-    preco: Number(document.getElementById('preco').value),
-    imagem_url: document.getElementById('imagem').value.trim(),
-    ativo: document.getElementById('ativo').checked,
+    nome: document.getElementById('prod-nome').value,
+    descricao: document.getElementById('prod-descricao').value,
+    preco: Number(document.getElementById('prod-preco').value),
+    imagem_url: document.getElementById('prod-imagem').value.trim(),
+    ativo: document.getElementById('prod-ativo').checked,
   };
 
   try {
     if (idEmEdicao) {
       await api('PUT', '/produtos/' + idEmEdicao, dados);
-      mostrarAlerta('Produto atualizado', 'success');
+      mostrarAviso('Produto atualizado', 'success');
     } else {
       await api('POST', '/produtos', dados);
-      mostrarAlerta('Produto criado', 'success');
+      mostrarAviso('Produto criado', 'success');
     }
-    limparFormulario();
-    await carregar();
+    await carregarProdutos(); // volta para a lista já atualizada
   } catch (erro) {
-    mostrarAlerta(erro.message, 'danger');
+    mostrarAviso(erro.message, 'danger');
   }
 });
 
-botaoCancelar.addEventListener('click', limparFormulario);
-
-// Ao abrir a página: confirma que é admin e carrega a lista
-document.addEventListener('DOMContentLoaded', async () => {
-  if (await exigirAdmin()) await carregar();
-});
+document.getElementById('btn-novo-produto').addEventListener('click', novoProduto);
+document.getElementById('btn-cancelar').addEventListener('click', mostrarLista);
+campoBusca.addEventListener('input', desenharTabela);

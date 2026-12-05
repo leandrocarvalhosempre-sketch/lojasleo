@@ -5,12 +5,16 @@ const saudeRoutes = require('./saudeRoutes');
 const authRoutes = require('./authRoutes');
 const usuarioRoutes = require('./usuarioRoutes');
 const produtoRoutes = require('./produtoRoutes');
+const mensagemRoutes = require('./mensagemRoutes');
+const adminRoutes = require('./adminRoutes');
 
 const router = express.Router();
 
-router.use('/saude', saudeRoutes);       // /api/saude
-router.use('/auth', authRoutes);         // /api/auth/...
-router.use('/usuarios', usuarioRoutes);  // /api/usuarios (só admin)
-router.use('/produtos', produtoRoutes);  // /api/produtos (loja + admin)
+router.use('/saude', saudeRoutes);         // /api/saude
+router.use('/auth', authRoutes);           // /api/auth/...
+router.use('/usuarios', usuarioRoutes);    // /api/usuarios (só admin)
+router.use('/produtos', produtoRoutes);    // /api/produtos (loja + admin)
+router.use('/mensagens', mensagemRoutes);  // /api/mensagens (envio público + admin)
+router.use('/admin', adminRoutes);         // /api/admin/... (só admin)
 
 module.exports = router;

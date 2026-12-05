@@ -34,6 +34,15 @@ async function contar() {
   return Number(linha.total);
 }
 
+// Conta quantos usuários têm determinado perfil (ex: 'usuario' = clientes)
+async function contarPorPerfil(perfil) {
+  const linha = await db.buscarUm(
+    'SELECT COUNT(*) AS total FROM usuarios WHERE perfil = ?',
+    [perfil]
+  );
+  return Number(linha.total);
+}
+
 // Troca o hash da senha de um usuário
 async function atualizarSenha(id, senhaHash) {
   await db.executar('UPDATE usuarios SET senha_hash = ? WHERE id = ?', [
@@ -53,6 +62,7 @@ module.exports = {
   buscarPorId,
   listar,
   contar,
+  contarPorPerfil,
   atualizarSenha,
   atualizarPerfil,
 };

@@ -1,4 +1,4 @@
-/* Tema LeoAgents AI: preto e dourado, combinando com a logo do leão.
+/* Tema LojasLeo: preto e dourado, combinando com a logo do leão.
    O Bootstrap 5 (tema escuro) faz a base; aqui só trocamos as cores. */
 
 :root {
@@ -147,4 +147,36 @@ a:hover {
   max-width: 50%;
   height: auto;
   margin: 0 auto 8px;
+}
+
+/* ---------- Painel do administrador ---------- */
+.nav-pills .nav-link {
+  color: var(--leo-texto);
+}
+.nav-pills .nav-link:hover {
+  color: var(--leo-ouro-claro);
+}
+.nav-pills .nav-link.active {
+  background-color: var(--leo-ouro);
+  color: #000;
+  font-weight: 600;
+}
+
+/* Cartões de números da tela Resumo */
+.cartao-resumo .valor {
+  font-size: 2.2rem;
+  font-weight: 700;
+  color: var(--leo-ouro);
+  line-height: 1.1;
+}
+
+/* Texto da mensagem do cliente mantém as quebras de linha */
+.texto-mensagem {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Mensagem ainda não lida ganha uma borda dourada */
+.mensagem-nova {
+  border-color: var(--leo-ouro) !important;
 }

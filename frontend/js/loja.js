@@ -1,11 +1,8 @@
 // loja.js - lógica do catálogo público: busca os produtos e desenha os cartões.
-// Depende de api.js.
+// Depende de api.js e utilidades.js.
 
 const lista = document.getElementById('lista-produtos');
 const aviso = document.getElementById('aviso');
-
-// Formata número como moeda brasileira: 49.9 -> R$ 49,90
-const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 
 // Cria o cartão de um produto.
 // IMPORTANTE: usamos textContent (e não innerHTML) para o texto digitado

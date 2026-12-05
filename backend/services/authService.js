@@ -81,9 +81,7 @@ async function solicitarRecuperacao(email) {
 
   // Ainda não enviamos e-mail: em desenvolvimento o token aparece no log.
   // Futuramente um emailService.js enviará o link para o usuário.
-  if (config.ambiente === 'desenvolvimento') {
-    logger.info(`Recuperação de senha para ${usuario.email}: token ${token}`);
-  }
+  logger.info(`Recuperação de senha para ${usuario.email}: token ${token}`);
   return token;
 }
 

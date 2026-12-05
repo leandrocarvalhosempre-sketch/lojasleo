@@ -19,7 +19,7 @@ formulario.addEventListener('submit', async (evento) => {
 
     // O servidor diz o perfil: admin vai para o painel, cliente para a loja
     window.location.href =
-      usuario.perfil === 'admin' ? '/html/admin-produtos.html' : '/html/loja.html';
+      usuario.perfil === 'admin' ? '/html/admin.html' : '/html/loja.html';
   } catch (erro) {
     alerta.textContent = erro.message;
     alerta.classList.remove('d-none');

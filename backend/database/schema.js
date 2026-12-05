@@ -85,6 +85,18 @@ async function criarTabelas() {
       criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     )
   `);
+  // Mensagens enviadas pelos clientes no "Fale conosco"
+  await db.executar(`
+    CREATE TABLE IF NOT EXISTS mensagens (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      nome TEXT NOT NULL,
+      email TEXT NOT NULL,
+      assunto TEXT,
+      texto TEXT NOT NULL,
+      lida INTEGER NOT NULL DEFAULT 0,
+      criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
 }
 
 module.exports = { criarTabelas };

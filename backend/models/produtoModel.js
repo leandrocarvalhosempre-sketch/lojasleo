@@ -42,4 +42,20 @@ async function excluir(id) {
   return resultado.alteracoes > 0;
 }
 
-module.exports = { criar, listarAtivos, listarTodos, buscarPorId, atualizar, excluir };
+// Conta os produtos: total e quantos estão ativos (visíveis na loja)
+async function contar() {
+  const linha = await db.buscarUm(
+    'SELECT COUNT(*) AS total, COALESCE(SUM(ativo), 0) AS ativos FROM produtos'
+  );
+  return { total: Number(linha.total), ativos: Number(linha.ativos) };
+}
+
+module.exports = {
+  criar,
+  listarAtivos,
+  listarTodos,
+  buscarPorId,
+  atualizar,
+  excluir,
+  contar,
+};

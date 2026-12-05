@@ -38,4 +38,25 @@ function validarProduto({ nome, preco, imagem_url }) {
   return null;
 }
 
-module.exports = { emailValido, validarSenha, validarCadastro, validarProduto };
+// Valida a mensagem do "Fale conosco"
+function validarMensagem({ nome, email, assunto, texto }) {
+  if (typeof nome !== 'string' || nome.trim().length < 2 || nome.length > 100) {
+    return 'Informe seu nome (entre 2 e 100 letras)';
+  }
+  if (!emailValido(email)) return 'Informe um e-mail válido';
+  if (assunto && (typeof assunto !== 'string' || assunto.length > 120)) {
+    return 'O assunto pode ter no máximo 120 caracteres';
+  }
+  if (typeof texto !== 'string' || texto.trim().length < 5 || texto.length > 2000) {
+    return 'Escreva sua mensagem (entre 5 e 2000 caracteres)';
+  }
+  return null;
+}
+
+module.exports = {
+  emailValido,
+  validarSenha,
+  validarCadastro,
+  validarProduto,
+  validarMensagem,
+};
