@@ -22,7 +22,10 @@ const config = {
 
   // Onde fica o arquivo do SQLite (relativo à pasta backend)
   dbArquivo: process.env.DB_ARQUIVO || 'database/leoagents.sqlite',
-  databaseUrl: process.env.DATABASE_URL || '',
+  databaseUrl:
+    process.env.DATABASE_URL ||
+    process.env.DATABASE_URL_UNPOOLED ||
+    '',
   blobToken: process.env.BLOB_READ_WRITE_TOKEN || '',
 
   // Autenticação (JWT)

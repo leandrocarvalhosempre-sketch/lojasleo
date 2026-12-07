@@ -5,7 +5,8 @@ const { beforeEach, test } = require('node:test');
 const consultas = [];
 const carregarModulo = Module._load;
 
-process.env.DATABASE_URL = 'postgres://test.invalid/test';
+process.env.DATABASE_URL = '';
+process.env.DATABASE_URL_UNPOOLED = 'postgres://test.invalid/test';
 Module._load = function (request, parent, isMain) {
   if (request === '@neondatabase/serverless') {
     return {

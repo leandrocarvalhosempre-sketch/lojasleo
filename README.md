@@ -33,7 +33,8 @@ Express como Function.
    projeto.
 3. Configure estas variáveis no painel da Vercel, sem adicioná-las ao Git:
    - `DB_CLIENT=postgres`
-   - `DATABASE_URL` (conexão fornecida pelo Neon)
+   - A integração Neon da Vercel fornece `DATABASE_URL_UNPOOLED`; o app também
+     aceita `DATABASE_URL` para configuração manual e migrações locais.
    - `BLOB_READ_WRITE_TOKEN` (token fornecido pela Blob Store)
    - `AMBIENTE=producao`
    - `JWT_SEGREDO` (valor longo e aleatório)
