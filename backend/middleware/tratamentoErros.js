@@ -17,10 +17,11 @@ function tratarErros(erro, req, res, next) {
   // Erros 500 são falhas internas: em produção não mostramos o detalhe
   const esconder = status >= 500 && config.ambiente === 'producao';
 
-  res.status(status).json({
-    sucesso: false,
-    mensagem: esconder ? 'Erro interno do servidor' : erro.message,
-  });
+  // O Express avisa "arquivo grande demais" em inglês: traduzimos
+  let mensagem = erro.type === 'entity.too.large' ? 'Arquivo grande demais' : erro.message;
+  if (esconder) mensagem = 'Erro interno do servidor';
+
+  res.status(status).json({ sucesso: false, mensagem, codigo: erro.codigo });
 }
 
 module.exports = { rotaNaoEncontrada, tratarErros };

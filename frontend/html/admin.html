@@ -97,8 +97,17 @@
                       <textarea class="form-control" id="prod-descricao" rows="3"></textarea>
                     </div>
                     <div class="col-12">
-                      <label class="form-label" for="prod-imagem">Link da imagem (opcional)</label>
-                      <input class="form-control" type="url" id="prod-imagem" placeholder="https://...">
+                      <label class="form-label" for="prod-imagens">Imagens (de 1 a 5 &middot; JPG, PNG ou WebP &middot; até 5 MB cada)</label>
+                      <input class="form-control" type="file" id="prod-imagens" accept="image/jpeg,image/png,image/webp" multiple>
+                      <div class="form-text">A primeira imagem enviada é a capa do produto na loja.</div>
+                    </div>
+                    <div class="col-12">
+                      <label class="form-label" for="prod-video">Vídeo (opcional &middot; MP4 de 10 a 60 segundos &middot; até 50 MB)</label>
+                      <input class="form-control" type="file" id="prod-video" accept="video/mp4">
+                    </div>
+                    <div class="col-12">
+                      <!-- Fotos e vídeo que o produto já tem (aparece ao editar) -->
+                      <div id="prod-galeria" class="d-flex flex-wrap gap-3"></div>
                     </div>
                     <div class="col-12">
                       <div class="form-check">
@@ -146,7 +155,9 @@
   <script src="/js/navbar.js"></script>
   <script src="/js/utilidades.js"></script>
   <script src="/js/admin-resumo.js"></script>
+  <script src="/js/admin-midias.js"></script>
   <script src="/js/admin-produtos.js"></script>
+  <script src="/js/conversa.js"></script>
   <script src="/js/admin-mensagens.js"></script>
   <script src="/js/admin-clientes.js"></script>
   <script src="/js/admin-menu.js"></script>

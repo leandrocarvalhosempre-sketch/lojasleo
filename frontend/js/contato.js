@@ -1,9 +1,13 @@
 // contato.js - lógica da página "Fale conosco".
+// Só quem está logado envia mensagem: assim a resposta da loja aparece
+// em "Minhas mensagens" só para a pessoa certa.
 // Depende de api.js e sessao.js.
 
 const formContato = document.getElementById('form-contato');
+const avisoLogin = document.getElementById('precisa-login');
 const alertaContato = document.getElementById('alerta');
 const botaoEnviar = document.getElementById('btn-enviar');
+const logado = usuarioLogado();
 
 // Mostra uma mensagem (tipo: 'success' ou 'danger')
 function mostrarAlertaContato(mensagem, tipo) {
@@ -11,11 +15,13 @@ function mostrarAlertaContato(mensagem, tipo) {
   alertaContato.className = 'alert alert-' + tipo;
 }
 
-// Se o cliente está logado, já preenche nome e e-mail para ele
-const logado = usuarioLogado();
+// Visitante vê o convite para entrar; cliente logado vê o formulário
 if (logado) {
-  document.getElementById('c-nome').value = logado.nome;
-  document.getElementById('c-email').value = logado.email;
+  formContato.hidden = false;
+  document.getElementById('quem').textContent =
+    'Enviando como ' + logado.nome + ' (' + logado.email + ')';
+} else {
+  avisoLogin.hidden = false;
 }
 
 formContato.addEventListener('submit', async (evento) => {
@@ -24,8 +30,6 @@ formContato.addEventListener('submit', async (evento) => {
 
   try {
     const resposta = await api('POST', '/mensagens', {
-      nome: document.getElementById('c-nome').value,
-      email: document.getElementById('c-email').value,
       assunto: document.getElementById('c-assunto').value,
       texto: document.getElementById('c-texto').value,
     });

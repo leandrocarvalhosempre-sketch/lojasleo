@@ -180,3 +180,69 @@ a:hover {
 .mensagem-nova {
   border-color: var(--leo-ouro) !important;
 }
+
+/* ---------- Fotos e vídeo dos produtos ---------- */
+/* Miniatura clicável (galeria da página do produto e do painel) */
+.miniatura {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  background-color: #1a1a1a;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.miniatura.ativa {
+  border-color: var(--leo-ouro);
+}
+.miniatura-video {
+  color: var(--leo-ouro);
+  font-size: 0.8rem;
+  border-color: var(--leo-borda);
+}
+
+/* Miniatura pequena na tabela do painel */
+.miniatura-tabela {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 6px;
+  background-color: #1a1a1a;
+}
+
+/* Visor grande da página do produto */
+.visor {
+  background-color: #0b0b0b;
+  border: 1px solid var(--leo-borda);
+  border-radius: 8px;
+  min-height: 240px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.visor-midia {
+  width: 100%;
+  max-height: 460px;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+/* ---------- Conversas (balões) ---------- */
+.balao {
+  max-width: 88%;
+  padding: 10px 14px;
+  border: 1px solid var(--leo-borda);
+  border-radius: 12px;
+  background-color: #0b0b0b;
+}
+.balao small {
+  display: block;
+  margin-bottom: 2px;
+  color: #a99f85;
+}
+/* Balão de quem está olhando a tela: vai para a direita, em tom dourado escuro */
+.balao-meu {
+  margin-left: auto;
+  background-color: #241c06;
+  border-color: var(--leo-ouro-escuro);
+}

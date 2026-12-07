@@ -30,6 +30,11 @@
           <a class="btn btn-primary" hidden data-visivel="deslogado" href="/html/login.html">Entrar</a>
           <a class="btn btn-outline-primary" hidden data-visivel="deslogado" href="/html/cadastro.html">Criar conta</a>
 
+          <!-- Só cliente logado: conversas com a loja (selo mostra respostas novas) -->
+          <a class="btn btn-outline-primary" hidden data-visivel="cliente" href="/html/minhas-mensagens.html">
+            Minhas mensagens <span class="badge text-bg-warning" data-badge-mensagens hidden>0</span>
+          </a>
+
           <!-- Cliente logado -->
           <span class="navbar-text" hidden data-visivel="logado">
             Olá, <span data-nome-usuario></span>

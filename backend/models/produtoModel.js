@@ -1,11 +1,12 @@
 // Model de produtos: só funções que mexem na tabela "produtos".
 const db = require('../database/database');
 
-// Cria um produto e devolve o id
-async function criar({ nome, descricao, precoCentavos, imagemUrl }) {
+// Cria um produto e devolve o id. Por padrão nasce OCULTO (ativo = 0),
+// porque só pode ficar visível depois de ter pelo menos 1 imagem.
+async function criar({ nome, descricao, precoCentavos, ativo = false }) {
   const resultado = await db.executar(
-    'INSERT INTO produtos (nome, descricao, preco_centavos, imagem_url) VALUES (?, ?, ?, ?)',
-    [nome, descricao || null, precoCentavos, imagemUrl || null]
+    'INSERT INTO produtos (nome, descricao, preco_centavos, ativo) VALUES (?, ?, ?, ?)',
+    [nome, descricao || null, precoCentavos, ativo ? 1 : 0]
   );
   return resultado.id;
 }
@@ -26,12 +27,12 @@ function buscarPorId(id) {
 }
 
 // Atualiza um produto; devolve true se encontrou e alterou
-async function atualizar(id, { nome, descricao, precoCentavos, imagemUrl, ativo }) {
+async function atualizar(id, { nome, descricao, precoCentavos, ativo }) {
   const resultado = await db.executar(
     `UPDATE produtos
-     SET nome = ?, descricao = ?, preco_centavos = ?, imagem_url = ?, ativo = ?
+     SET nome = ?, descricao = ?, preco_centavos = ?, ativo = ?
      WHERE id = ?`,
-    [nome, descricao || null, precoCentavos, imagemUrl || null, ativo ? 1 : 0, id]
+    [nome, descricao || null, precoCentavos, ativo ? 1 : 0, id]
   );
   return resultado.alteracoes > 0;
 }

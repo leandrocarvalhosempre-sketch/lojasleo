@@ -20,6 +20,13 @@
 
         <div id="alerta" class="alert alert-danger d-none"></div>
 
+        <!-- Aparece quando o e-mail ainda não foi confirmado -->
+        <div id="area-reenviar" class="mb-3" hidden>
+          <button type="button" id="btn-reenviar" class="btn btn-outline-primary w-100">Reenviar e-mail de confirmação</button>
+          <div id="reenviar-msg" class="small text-muted mt-2"></div>
+          <a id="link-dev" class="small" href="#" hidden>Modo desenvolvimento: confirmar e-mail agora</a>
+        </div>
+
         <form id="form-login">
           <div class="mb-3">
             <label class="form-label" for="email">E-mail</label>

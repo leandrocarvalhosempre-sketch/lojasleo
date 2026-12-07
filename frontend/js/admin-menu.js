@@ -19,6 +19,7 @@ let temporizadorAviso = null;
 function mostrarAviso(mensagem, tipo) {
   alertaGeral.textContent = mensagem;
   alertaGeral.className = 'alert alert-' + tipo;
+  alertaGeral.scrollIntoView({ block: 'nearest' }); // garante que o aviso apareça
   clearTimeout(temporizadorAviso);
   temporizadorAviso = setTimeout(() => alertaGeral.classList.add('d-none'), 5000);
 }

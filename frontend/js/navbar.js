@@ -2,18 +2,31 @@
 // conforme o login. No HTML, cada item começa escondido (atributo hidden)
 // e marca quando deve aparecer:
 //   data-visivel="deslogado"  -> só para visitantes
-//   data-visivel="logado"     -> só para quem fez login
-//   data-visivel="admin"      -> só para administradores
-// Depende de sessao.js.
+//   data-visivel="cliente"    -> só para clientes logados
+//   data-visivel="logado"     -> para qualquer pessoa logada (cliente ou admin)
+// Depende de api.js e sessao.js.
+
+// Mostra no menu quantas respostas novas da loja o cliente ainda não viu
+async function atualizarAvisoMensagens() {
+  const selo = document.querySelector('[data-badge-mensagens]');
+  if (!selo) return;
+  try {
+    const { novas } = await api('GET', '/mensagens/minhas/novas');
+    selo.textContent = novas;
+    selo.hidden = novas === 0;
+  } catch (erro) {
+    // O aviso é só um detalhe: se falhar, ignoramos
+  }
+}
 
 function atualizarNavbar() {
   const usuario = usuarioLogado();
-  const estado = !usuario ? 'deslogado' : usuario.perfil === 'admin' ? 'admin' : 'logado';
+  const estado = !usuario ? 'deslogado' : usuario.perfil === 'admin' ? 'admin' : 'cliente';
 
   document.querySelectorAll('[data-visivel]').forEach((item) => {
     const regras = item.dataset.visivel.split(' ');
-    // Admin também enxerga os itens de "logado"
-    const mostrar = regras.includes(estado) || (estado === 'admin' && regras.includes('logado'));
+    // "logado" vale para cliente e admin
+    const mostrar = regras.includes(estado) || (estado !== 'deslogado' && regras.includes('logado'));
     item.hidden = !mostrar; // atributo "hidden" esconde o elemento
   });
 
@@ -39,6 +52,8 @@ function atualizarNavbar() {
   document.querySelectorAll('[data-acao="sair"]').forEach((botao) => {
     botao.addEventListener('click', sair);
   });
+
+  if (estado === 'cliente') atualizarAvisoMensagens();
 }
 
 document.addEventListener('DOMContentLoaded', atualizarNavbar);

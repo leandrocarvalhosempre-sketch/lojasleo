@@ -1,10 +1,29 @@
 // Controller de produtos: recebe a requisição, chama o service e responde.
 const produtoService = require('../services/produtoService');
+const midiaService = require('../services/midiaService');
+const ErroHttp = require('../utils/erroHttp');
+
+// Converte o :id da URL em número; erro 404 se não for um número válido
+function lerId(valor) {
+  const id = Number(valor);
+  if (!Number.isInteger(id) || id <= 0) throw new ErroHttp(404, 'Produto não encontrado');
+  return id;
+}
 
 // GET /api/produtos (público): produtos ativos para a loja
 async function listarPublicos(req, res, next) {
   try {
     res.json({ sucesso: true, produtos: await produtoService.listarPublicos() });
+  } catch (erro) {
+    next(erro);
+  }
+}
+
+// GET /api/produtos/:id (público): detalhe de um produto ativo
+async function obterPublico(req, res, next) {
+  try {
+    const produto = await produtoService.obterPublico(lerId(req.params.id));
+    res.json({ sucesso: true, produto });
   } catch (erro) {
     next(erro);
   }
@@ -19,7 +38,7 @@ async function listarTodos(req, res, next) {
   }
 }
 
-// POST /api/produtos (admin): cria produto
+// POST /api/produtos (admin): cria produto (nasce oculto)
 async function criar(req, res, next) {
   try {
     const produto = await produtoService.criar(req.body);
@@ -32,7 +51,7 @@ async function criar(req, res, next) {
 // PUT /api/produtos/:id (admin): edita produto
 async function atualizar(req, res, next) {
   try {
-    const produto = await produtoService.atualizar(Number(req.params.id), req.body);
+    const produto = await produtoService.atualizar(lerId(req.params.id), req.body);
     res.json({ sucesso: true, mensagem: 'Produto atualizado', produto });
   } catch (erro) {
     next(erro);
@@ -42,11 +61,40 @@ async function atualizar(req, res, next) {
 // DELETE /api/produtos/:id (admin): exclui produto
 async function excluir(req, res, next) {
   try {
-    await produtoService.excluir(Number(req.params.id));
+    await produtoService.excluir(lerId(req.params.id));
     res.json({ sucesso: true, mensagem: 'Produto excluído' });
   } catch (erro) {
     next(erro);
   }
 }
 
-module.exports = { listarPublicos, listarTodos, criar, atualizar, excluir };
+// POST /api/produtos/:id/midias (admin): envia UM arquivo (o corpo é o arquivo em si)
+async function adicionarMidia(req, res, next) {
+  try {
+    const midia = await midiaService.adicionar(lerId(req.params.id), req.body);
+    res.status(201).json({ sucesso: true, midia });
+  } catch (erro) {
+    next(erro);
+  }
+}
+
+// DELETE /api/produtos/:id/midias/:midiaId (admin)
+async function removerMidia(req, res, next) {
+  try {
+    await midiaService.remover(lerId(req.params.id), Number(req.params.midiaId));
+    res.json({ sucesso: true, mensagem: 'Arquivo removido' });
+  } catch (erro) {
+    next(erro);
+  }
+}
+
+module.exports = {
+  listarPublicos,
+  obterPublico,
+  listarTodos,
+  criar,
+  atualizar,
+  excluir,
+  adicionarMidia,
+  removerMidia,
+};

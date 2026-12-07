@@ -2,23 +2,34 @@
 const ErroHttp = require('../utils/erroHttp');
 const { validarProduto } = require('../utils/validacao');
 const produtoModel = require('../models/produtoModel');
+const midiaModel = require('../models/produtoMidiaModel');
+const midiaService = require('./midiaService');
 
 // Converte reais (49.9) em centavos (4990), sem erro de arredondamento
 function paraCentavos(reais) {
   return Math.round(reais * 100);
 }
 
-// Monta o produto como o frontend vai receber (preço de volta em reais)
-function formatar(produto) {
+// Monta o produto como o frontend vai receber (preço de volta em reais).
+// "capa" é a primeira imagem (a que aparece na vitrine).
+function formatar(produto, midias = []) {
+  const capa = midias.find((m) => m.tipo === 'imagem');
   return {
     id: produto.id,
     nome: produto.nome,
     descricao: produto.descricao,
     preco: produto.preco_centavos / 100,
-    imagem_url: produto.imagem_url,
     ativo: produto.ativo === 1,
+    capa: capa ? capa.url : null,
+    midias,
     criado_em: produto.criado_em,
   };
+}
+
+// Formata uma lista de produtos buscando as mídias de todos de uma vez
+async function formatarLista(produtos) {
+  const grupos = await midiaService.agruparPorProduto(produtos.map((p) => p.id));
+  return produtos.map((p) => formatar(p, grupos[p.id] || []));
 }
 
 // Valida os dados e devolve no formato que o model espera
@@ -30,39 +41,59 @@ function prepararDados(dados) {
     nome: dados.nome.trim(),
     descricao: typeof dados.descricao === 'string' ? dados.descricao.trim() : null,
     precoCentavos: paraCentavos(dados.preco),
-    imagemUrl: dados.imagem_url ? dados.imagem_url.trim() : null,
     ativo: dados.ativo !== false,
   };
 }
 
 // Lista para clientes (só ativos)
 async function listarPublicos() {
-  return (await produtoModel.listarAtivos()).map(formatar);
+  return formatarLista(await produtoModel.listarAtivos());
 }
 
 // Lista para o admin (todos)
 async function listarTodos() {
-  return (await produtoModel.listarTodos()).map(formatar);
+  return formatarLista(await produtoModel.listarTodos());
 }
 
-// Cria um produto novo
+// Detalhe de UM produto para a página do produto (só se estiver ativo)
+async function obterPublico(id) {
+  const produto = await produtoModel.buscarPorId(id);
+  if (!produto || produto.ativo !== 1) throw new ErroHttp(404, 'Produto não encontrado');
+  return formatar(produto, (await midiaService.agruparPorProduto([id]))[id] || []);
+}
+
+// Cria um produto. Ele nasce OCULTO: só pode ser publicado depois de ter imagem.
 async function criar(dados) {
-  const id = await produtoModel.criar(prepararDados(dados));
+  const id = await produtoModel.criar({ ...prepararDados(dados), ativo: false });
   return formatar(await produtoModel.buscarPorId(id));
 }
 
 // Atualiza um produto existente
 async function atualizar(id, dados) {
-  const alterou = await produtoModel.atualizar(id, prepararDados(dados));
-  if (!alterou) throw new ErroHttp(404, 'Produto não encontrado');
-  return formatar(await produtoModel.buscarPorId(id));
+  const novos = prepararDados(dados);
+
+  if (!(await produtoModel.buscarPorId(id))) {
+    throw new ErroHttp(404, 'Produto não encontrado');
+  }
+
+  // Regra da loja: produto visível precisa ter pelo menos 1 imagem
+  if (novos.ativo && (await midiaModel.contarPorTipo(id)).imagens === 0) {
+    throw new ErroHttp(400, 'Adicione pelo menos 1 imagem antes de deixar o produto visível na loja');
+  }
+
+  await produtoModel.atualizar(id, novos);
+  const midias = (await midiaService.agruparPorProduto([id]))[id] || [];
+  return formatar(await produtoModel.buscarPorId(id), midias);
 }
 
-// Exclui um produto
+// Exclui um produto e apaga os arquivos dele do disco
 async function excluir(id) {
+  const midias = await midiaService.listarArquivosDoProduto(id);
+
   if (!(await produtoModel.excluir(id))) {
     throw new ErroHttp(404, 'Produto não encontrado');
   }
+  for (const midia of midias) await midiaService.apagarArquivo(midia.arquivo);
 }
 
-module.exports = { listarPublicos, listarTodos, criar, atualizar, excluir };
+module.exports = { listarPublicos, listarTodos, obterPublico, criar, atualizar, excluir };

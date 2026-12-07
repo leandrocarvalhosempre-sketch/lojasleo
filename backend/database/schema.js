@@ -2,6 +2,16 @@
 // "IF NOT EXISTS" faz com que seja seguro rodar toda vez que o servidor liga.
 const db = require('./database');
 
+// Adiciona uma coluna a uma tabela que já existia (bancos criados em versões antigas).
+// Se a coluna já existir, o erro é ignorado.
+async function adicionarColuna(tabela, definicaoColuna) {
+  try {
+    await db.executar(`ALTER TABLE ${tabela} ADD COLUMN ${definicaoColuna}`);
+  } catch (erro) {
+    if (!/duplicate column|already exists/i.test(erro.message)) throw erro;
+  }
+}
+
 async function criarTabelas() {
   // Usuários do sistema (a senha NUNCA é guardada pura, só o hash)
   await db.executar(`
@@ -11,9 +21,14 @@ async function criarTabelas() {
       email TEXT NOT NULL UNIQUE,
       senha_hash TEXT NOT NULL,
       perfil TEXT NOT NULL DEFAULT 'usuario',
+      email_verificado INTEGER NOT NULL DEFAULT 0,
       criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     )
   `);
+
+  // Bancos antigos: contas que já existiam passam a valer como confirmadas (padrão 1),
+  // senão os clientes atuais ficariam sem conseguir entrar.
+  await adicionarColuna('usuarios', 'email_verificado INTEGER NOT NULL DEFAULT 1');
 
   // Agentes de IA (cada um aponta para uma pasta dentro de backend/agents)
   await db.executar(`
@@ -80,7 +95,6 @@ async function criarTabelas() {
       nome TEXT NOT NULL,
       descricao TEXT,
       preco_centavos INTEGER NOT NULL,
-      imagem_url TEXT,
       ativo INTEGER NOT NULL DEFAULT 1,
       criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     )
@@ -89,12 +103,51 @@ async function criarTabelas() {
   await db.executar(`
     CREATE TABLE IF NOT EXISTS mensagens (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
+      usuario_id INTEGER REFERENCES usuarios(id),
       nome TEXT NOT NULL,
       email TEXT NOT NULL,
       assunto TEXT,
       texto TEXT NOT NULL,
       lida INTEGER NOT NULL DEFAULT 0,
       criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+  // Fotos e vídeo de cada produto. Se o produto for excluído, as linhas somem junto.
+  await db.executar(`
+    CREATE TABLE IF NOT EXISTS produto_midias (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      produto_id INTEGER NOT NULL,
+      tipo TEXT NOT NULL,
+      arquivo TEXT NOT NULL,
+      criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (produto_id) REFERENCES produtos(id) ON DELETE CASCADE
+    )
+  `);
+  // Bancos antigos: a tabela mensagens não tinha a coluna usuario_id
+  await adicionarColuna('mensagens', 'usuario_id INTEGER REFERENCES usuarios(id)');
+
+  // Respostas de cada conversa (do admin ou do cliente)
+  await db.executar(`
+    CREATE TABLE IF NOT EXISTS respostas (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      mensagem_id INTEGER NOT NULL,
+      autor TEXT NOT NULL,
+      texto TEXT NOT NULL,
+      vista INTEGER NOT NULL DEFAULT 0,
+      criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (mensagem_id) REFERENCES mensagens(id) ON DELETE CASCADE
+    )
+  `);
+  // Pedidos de confirmação de e-mail (guardamos só o HASH do token)
+  await db.executar(`
+    CREATE TABLE IF NOT EXISTS verificacao_email (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      usuario_id INTEGER NOT NULL,
+      token_hash TEXT NOT NULL UNIQUE,
+      expira_em TEXT NOT NULL,
+      usado INTEGER NOT NULL DEFAULT 0,
+      criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
     )
   `);
 }

@@ -20,6 +20,18 @@
 
         <div id="alerta" class="alert alert-danger d-none"></div>
 
+        <!-- Aparece depois do cadastro: pede para confirmar o e-mail -->
+        <div id="sucesso" hidden>
+          <p id="sucesso-texto"></p>
+          <p class="small text-muted">Não chegou? Veja a caixa de spam. Na tela de login há um botão para reenviar.</p>
+          <div id="area-dev" class="alert alert-warning small" hidden>
+            <strong>Modo desenvolvimento:</strong> o envio de e-mail ainda não está configurado.
+            Use o link abaixo para confirmar esta conta de teste.
+            <a id="link-dev" class="d-block mt-1" href="#">Confirmar e-mail agora</a>
+          </div>
+          <a class="btn btn-primary w-100" href="/html/login.html">Ir para o login</a>
+        </div>
+
         <form id="form-cadastro">
           <div class="mb-3">
             <label class="form-label" for="nome">Nome</label>
@@ -40,7 +52,7 @@
           <button class="btn btn-primary w-100" type="submit">Cadastrar</button>
         </form>
 
-        <p class="text-center mt-3 mb-0">
+        <p id="rodape-cadastro" class="text-center mt-3 mb-0">
           Já tem conta? <a href="/html/login.html">Entrar</a>
         </p>
       </div>

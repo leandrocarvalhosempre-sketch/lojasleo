@@ -27,6 +27,12 @@ const config = {
   // Quantos minutos o link de recuperação de senha vale
   recuperacaoMinutos: 30,
 
+  // Quantas horas o link de confirmação de e-mail vale
+  verificacaoHoras: 24,
+
+  // Endereço público do site (usado nos links enviados por e-mail)
+  urlSite: (process.env.URL_SITE || `http://localhost:${process.env.PORTA || 3000}`).replace(/\/$/, ''),
+
   // Conta do administrador (criada automaticamente ao ligar o servidor)
   adminNome: process.env.ADMIN_NOME || 'Administrador',
   adminEmail: (process.env.ADMIN_EMAIL || '').trim().toLowerCase(),

@@ -3,10 +3,10 @@
 const db = require('../database/database');
 
 // Cria um usuário e devolve o id dele
-async function criar({ nome, email, senhaHash, perfil = 'usuario' }) {
+async function criar({ nome, email, senhaHash, perfil = 'usuario', emailVerificado = false }) {
   const resultado = await db.executar(
-    'INSERT INTO usuarios (nome, email, senha_hash, perfil) VALUES (?, ?, ?, ?)',
-    [nome, email, senhaHash, perfil]
+    'INSERT INTO usuarios (nome, email, senha_hash, perfil, email_verificado) VALUES (?, ?, ?, ?, ?)',
+    [nome, email, senhaHash, perfil, emailVerificado ? 1 : 0]
   );
   return resultado.id;
 }
@@ -28,12 +28,6 @@ function listar() {
   );
 }
 
-// Conta quantos usuários existem (usado para tornar o 1º usuário admin)
-async function contar() {
-  const linha = await db.buscarUm('SELECT COUNT(*) AS total FROM usuarios');
-  return Number(linha.total);
-}
-
 // Conta quantos usuários têm determinado perfil (ex: 'usuario' = clientes)
 async function contarPorPerfil(perfil) {
   const linha = await db.buscarUm(
@@ -51,6 +45,11 @@ async function atualizarSenha(id, senhaHash) {
   ]);
 }
 
+// Marca o e-mail do usuário como confirmado
+async function marcarEmailVerificado(id) {
+  await db.executar('UPDATE usuarios SET email_verificado = 1 WHERE id = ?', [id]);
+}
+
 // Troca o perfil de um usuário ('admin' ou 'usuario')
 async function atualizarPerfil(id, perfil) {
   await db.executar('UPDATE usuarios SET perfil = ? WHERE id = ?', [perfil, id]);
@@ -61,8 +60,8 @@ module.exports = {
   buscarPorEmail,
   buscarPorId,
   listar,
-  contar,
   contarPorPerfil,
   atualizarSenha,
   atualizarPerfil,
+  marcarEmailVerificado,
 };

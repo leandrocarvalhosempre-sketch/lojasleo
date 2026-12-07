@@ -3,6 +3,7 @@ const express = require('express');
 const cors = require('cors');
 
 const config = require('./config');
+const regrasMidia = require('./config/midia');
 const logger = require('./utils/logger');
 const db = require('./database/database');
 const { criarTabelas } = require('./database/schema');
@@ -20,6 +21,15 @@ app.use(express.json());
 
 // Todas as rotas da API começam com /api
 app.use('/api', rotas);
+
+// Fotos e vídeos dos produtos: arquivos enviados pelo admin ficam em backend/uploads.
+// "nosniff" impede o navegador de tratar um arquivo como outro tipo.
+app.use(
+  '/uploads',
+  express.static(regrasMidia.pastaUploads, {
+    setHeaders: (res) => res.setHeader('X-Content-Type-Options', 'nosniff'),
+  })
+);
 
 // A página inicial (http://localhost:3000) abre a loja
 app.get('/', (req, res) => res.redirect('/html/loja.html'));

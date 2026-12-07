@@ -1,28 +1,25 @@
 // Regras de negócio da autenticação: cadastro, login e recuperação de senha.
-// O controller chama estas funções; elas usam os models e outros services.
-const crypto = require('crypto');
+// (A confirmação de e-mail fica em verificacaoEmailService.js.)
 const config = require('../config');
 const logger = require('../utils/logger');
 const ErroHttp = require('../utils/erroHttp');
 const usuarioPublico = require('../utils/usuarioPublico');
+const { gerarToken, hashDoToken } = require('../utils/token');
 const { validarCadastro, validarSenha } = require('../utils/validacao');
 const usuarioModel = require('../models/usuarioModel');
 const recuperacaoModel = require('../models/recuperacaoModel');
 const senhaService = require('./senhaService');
 const tokenService = require('./tokenService');
+const verificacaoEmailService = require('./verificacaoEmailService');
 
 // Padroniza o e-mail: sem espaços e em minúsculas
 function normalizarEmail(email) {
   return String(email || '').trim().toLowerCase();
 }
 
-// Transforma o token de recuperação em hash (SHA-256) para guardar no banco
-function hashDoToken(token) {
-  return crypto.createHash('sha256').update(token).digest('hex');
-}
-
 // Cadastra um cliente. O cadastro público SEMPRE cria o perfil 'usuario':
 // administrador só existe pela configuração do .env (adminService.js).
+// A conta nasce NÃO confirmada: o cliente só entra depois de clicar no link do e-mail.
 async function cadastrar(dados) {
   // Normaliza o e-mail ANTES de validar (tira espaços e põe em minúsculas)
   const email = normalizarEmail(dados.email);
@@ -39,10 +36,17 @@ async function cadastrar(dados) {
     email,
     senhaHash: await senhaService.gerarHash(dados.senha),
     perfil: 'usuario',
+    emailVerificado: false,
   });
 
   const usuario = await usuarioModel.buscarPorId(id);
-  return { usuario: usuarioPublico(usuario), token: tokenService.gerar(usuario) };
+  const envio = await verificacaoEmailService.enviarLink(usuario);
+
+  return {
+    usuario: usuarioPublico(usuario),
+    emailEnviado: envio.enviado,
+    tokenDesenvolvimento: envio.tokenDesenvolvimento,
+  };
 }
 
 // Faz login. A mensagem de erro é a mesma para e-mail ou senha errados,
@@ -56,6 +60,15 @@ async function entrar({ email, senha }) {
 
   if (!senhaOk) throw new ErroHttp(401, 'E-mail ou senha incorretos');
 
+  // Só avisamos que falta confirmar DEPOIS de a senha estar certa
+  if (usuario.email_verificado !== 1) {
+    throw new ErroHttp(
+      403,
+      'Confirme seu e-mail antes de entrar. Procure a mensagem de confirmação na sua caixa de entrada (e no spam).',
+      'EMAIL_NAO_VERIFICADO'
+    );
+  }
+
   return { usuario: usuarioPublico(usuario), token: tokenService.gerar(usuario) };
 }
 
@@ -68,7 +81,7 @@ async function solicitarRecuperacao(email) {
   // Cancela pedidos anteriores e cria um novo
   await recuperacaoModel.invalidarDoUsuario(usuario.id);
 
-  const token = crypto.randomBytes(32).toString('hex');
+  const token = gerarToken();
   const expiraEm = new Date(
     Date.now() + config.recuperacaoMinutos * 60 * 1000
   ).toISOString();
@@ -79,8 +92,7 @@ async function solicitarRecuperacao(email) {
     expiraEm,
   });
 
-  // Ainda não enviamos e-mail: em desenvolvimento o token aparece no log.
-  // Futuramente um emailService.js enviará o link para o usuário.
+  // Ainda não enviamos este e-mail: em desenvolvimento o token aparece no log.
   logger.info(`Recuperação de senha para ${usuario.email}: token ${token}`);
   return token;
 }

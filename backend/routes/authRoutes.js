@@ -13,6 +13,8 @@ const limiteRecuperacao = limitar({ maximo: 5, janelaMinutos: 15 });
 
 // Rotas públicas (qualquer pessoa acessa)
 router.post('/cadastro', limiteCadastro, authController.cadastrar);
+router.post('/verificar-email', limiteLogin, authController.verificarEmail);
+router.post('/reenviar-verificacao', limiteRecuperacao, authController.reenviarVerificacao);
 router.post('/login', limiteLogin, authController.login);
 router.post('/esqueci-senha', limiteRecuperacao, authController.esqueciSenha);
 router.post('/redefinir-senha', limiteRecuperacao, authController.redefinirSenha);

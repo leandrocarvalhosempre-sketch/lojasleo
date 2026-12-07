@@ -4,40 +4,41 @@
 const lista = document.getElementById('lista-produtos');
 const aviso = document.getElementById('aviso');
 
-// Cria o cartão de um produto.
-// IMPORTANTE: usamos textContent (e não innerHTML) para o texto digitado
-// pelo admin nunca ser interpretado como código (evita ataques XSS).
+// Cria o cartão de um produto (capa + nome + descrição + preço + botão)
 function criarCartao(produto) {
-  const coluna = document.createElement('div');
-  coluna.className = 'col-12 col-sm-6 col-lg-4';
+  const enderecoDetalhe = '/html/produto.html?id=' + produto.id;
+  const coluna = criarElemento('div', 'col-12 col-sm-6 col-lg-4');
+  const cartao = criarElemento('div', 'card h-100 shadow-sm');
 
-  const cartao = document.createElement('div');
-  cartao.className = 'card h-100 shadow-sm';
-
-  if (produto.imagem_url) {
-    const imagem = document.createElement('img');
-    imagem.className = 'card-img-top produto-imagem';
-    imagem.src = produto.imagem_url;
+  // A capa também é um link para a página do produto
+  if (produto.capa) {
+    const linkCapa = criarElemento('a');
+    linkCapa.href = enderecoDetalhe;
+    const imagem = criarElemento('img', 'card-img-top produto-imagem');
+    imagem.src = produto.capa;
     imagem.alt = produto.nome;
-    cartao.appendChild(imagem);
+    imagem.loading = 'lazy';
+    linkCapa.appendChild(imagem);
+    cartao.appendChild(linkCapa);
   }
 
-  const corpo = document.createElement('div');
-  corpo.className = 'card-body d-flex flex-column';
+  const corpo = criarElemento('div', 'card-body d-flex flex-column');
+  const titulo = criarElemento('h5', 'card-title');
+  const linkTitulo = criarElemento('a', 'text-decoration-none', produto.nome);
+  linkTitulo.href = enderecoDetalhe;
+  titulo.appendChild(linkTitulo);
 
-  const titulo = document.createElement('h5');
-  titulo.className = 'card-title';
-  titulo.textContent = produto.nome;
+  corpo.append(
+    titulo,
+    criarElemento('p', 'card-text', produto.descricao || ''),
+    criarElemento('div', 'produto-preco mt-auto mb-2', moeda.format(produto.preco))
+  );
 
-  const descricao = document.createElement('p');
-  descricao.className = 'card-text text-muted';
-  descricao.textContent = produto.descricao || '';
+  const temVideo = produto.midias.some((m) => m.tipo === 'video');
+  const botao = criarElemento('a', 'btn btn-outline-primary btn-sm', temVideo ? 'Ver detalhes e vídeo' : 'Ver detalhes');
+  botao.href = enderecoDetalhe;
+  corpo.appendChild(botao);
 
-  const preco = document.createElement('div');
-  preco.className = 'produto-preco mt-auto';
-  preco.textContent = moeda.format(produto.preco);
-
-  corpo.append(titulo, descricao, preco);
   cartao.appendChild(corpo);
   coluna.appendChild(cartao);
   return coluna;

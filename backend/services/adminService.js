@@ -26,6 +26,8 @@ async function garantirAdmin() {
       await usuarioModel.atualizarPerfil(existente.id, 'admin');
       logger.info('Usuário existente promovido a administrador.');
     }
+    // O admin é definido por você no .env: não precisa confirmar e-mail
+    if (existente.email_verificado !== 1) await usuarioModel.marcarEmailVerificado(existente.id);
     return;
   }
 
@@ -38,6 +40,7 @@ async function garantirAdmin() {
     email: config.adminEmail,
     senhaHash: await senhaService.gerarHash(config.adminSenha),
     perfil: 'admin',
+    emailVerificado: true,
   });
   logger.info('Conta do administrador criada.');
 }

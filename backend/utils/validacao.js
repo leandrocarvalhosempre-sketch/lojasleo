@@ -24,16 +24,12 @@ function validarCadastro({ nome, email, senha }) {
 }
 
 // Valida os dados de um produto (o preço chega em reais, ex: 49.9)
-function validarProduto({ nome, preco, imagem_url }) {
+function validarProduto({ nome, preco }) {
   if (typeof nome !== 'string' || nome.trim().length < 2) {
     return 'Informe o nome do produto (mínimo 2 letras)';
   }
   if (typeof preco !== 'number' || !Number.isFinite(preco) || preco < 0) {
     return 'Informe um preço válido (número igual ou maior que zero)';
-  }
-  // A imagem é opcional, mas se vier precisa ser um link http ou https
-  if (imagem_url && !/^https?:\/\/\S+$/i.test(imagem_url)) {
-    return 'O link da imagem deve começar com http:// ou https://';
   }
   return null;
 }
@@ -53,10 +49,19 @@ function validarMensagem({ nome, email, assunto, texto }) {
   return null;
 }
 
+// Valida o texto de uma resposta numa conversa
+function validarTextoResposta(texto) {
+  if (typeof texto !== 'string' || texto.trim().length < 1 || texto.length > 2000) {
+    return 'Escreva a resposta (até 2000 caracteres)';
+  }
+  return null;
+}
+
 module.exports = {
   emailValido,
   validarSenha,
   validarCadastro,
   validarProduto,
   validarMensagem,
+  validarTextoResposta,
 };
