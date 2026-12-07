@@ -60,4 +60,16 @@ function buscarTodos(sql, parametros = []) {
   });
 }
 
-module.exports = { conectar, executar, buscarUm, buscarTodos };
+function fechar() {
+  if (!conexao) return Promise.resolve();
+  const conexaoAtual = conexao;
+  conexao = null;
+  return new Promise((resolve, reject) => {
+    conexaoAtual.close((erro) => {
+      if (erro) return reject(erro);
+      resolve();
+    });
+  });
+}
+
+module.exports = { conectar, executar, buscarUm, buscarTodos, fechar };

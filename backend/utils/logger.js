@@ -1,12 +1,11 @@
 const fs = require('fs');
 const path = require('path');
 
-// Caminho da pasta e do arquivo de log
 const pastaLogs = path.join(__dirname, '..', 'logs');
 const arquivoLog = path.join(pastaLogs, 'app.log');
+const gravarArquivo = !process.env.VERCEL;
 
-// Se a pasta logs não existir, cria
-if (!fs.existsSync(pastaLogs)) {
+if (gravarArquivo && !fs.existsSync(pastaLogs)) {
   fs.mkdirSync(pastaLogs, { recursive: true });
 }
 
@@ -16,7 +15,7 @@ function registrar(nivel, mensagem) {
   const linha = `[${dataHora}] [${nivel}] ${mensagem}`;
 
   console.log(linha);
-  fs.appendFileSync(arquivoLog, linha + '\n');
+  if (gravarArquivo) fs.appendFileSync(arquivoLog, linha + '\n');
 }
 
 // Funções prontas para usar: logger.info('texto') e logger.erro('texto')

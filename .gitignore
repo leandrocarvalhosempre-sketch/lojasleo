@@ -1,5 +1,7 @@
 # Dependências (reinstale com npm install)
 node_modules/
+.next/
+public/js/blob-upload.js
 
 # Segredos: NUNCA vão para o Git
 .env

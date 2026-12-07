@@ -1,6 +1,6 @@
 // Limites e local de armazenamento das fotos e vídeos dos produtos.
 // Para mudar uma regra (ex: aceitar 8 imagens), altere SÓ aqui.
-// ATENÇÃO: os mesmos números aparecem em frontend/js/admin-midias.js
+// ATENÇÃO: os mesmos números aparecem em public/js/admin-midias.js
 // (o navegador confere antes de enviar; o servidor confere de novo).
 const path = require('path');
 

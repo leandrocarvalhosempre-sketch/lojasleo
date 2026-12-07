@@ -1,7 +1,10 @@
 // Carrega as variáveis do arquivo .env para process.env
-require('dotenv').config();
+const path = require('path');
+require('dotenv').config({ path: path.resolve(__dirname, '..', '.env') });
 
-const ambiente = process.env.AMBIENTE || 'desenvolvimento';
+const ambiente =
+  process.env.AMBIENTE ||
+  (process.env.VERCEL ? 'producao' : 'desenvolvimento');
 
 // Em produção é proibido usar o segredo padrão: seria uma falha de segurança
 if (ambiente === 'producao' && !process.env.JWT_SEGREDO) {
@@ -14,11 +17,13 @@ const config = {
   porta: process.env.PORTA || 3000,
   ambiente,
 
-  // Qual banco usar: 'sqlite' (desenvolvimento), futuramente 'postgres' ou 'mysql'
-  dbClient: process.env.DB_CLIENT || 'sqlite',
+  // Use SQLite localmente e Postgres na implantação Vercel/Neon.
+  dbClient: process.env.DB_CLIENT || (process.env.VERCEL ? 'postgres' : 'sqlite'),
 
   // Onde fica o arquivo do SQLite (relativo à pasta backend)
   dbArquivo: process.env.DB_ARQUIVO || 'database/leoagents.sqlite',
+  databaseUrl: process.env.DATABASE_URL || '',
+  blobToken: process.env.BLOB_READ_WRITE_TOKEN || '',
 
   // Autenticação (JWT)
   jwtSegredo: process.env.JWT_SEGREDO || 'segredo-apenas-para-desenvolvimento',

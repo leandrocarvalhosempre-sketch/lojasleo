@@ -78,6 +78,33 @@ async function adicionarMidia(req, res, next) {
   }
 }
 
+// POST /api/produtos/:id/midias/upload-token (admin): autoriza envio direto ao Blob
+async function gerarTokenUpload(req, res, next) {
+  try {
+    const resposta = await midiaService.gerarTokenUpload(
+      lerId(req.params.id),
+      req,
+      req.body
+    );
+    res.json(resposta);
+  } catch (erro) {
+    next(erro);
+  }
+}
+
+// POST /api/produtos/:id/midias/blob (admin): registra uma mídia já enviada ao Blob
+async function adicionarMidiaBlob(req, res, next) {
+  try {
+    const midia = await midiaService.adicionarBlob(
+      lerId(req.params.id),
+      req.body
+    );
+    res.status(201).json({ sucesso: true, midia });
+  } catch (erro) {
+    next(erro);
+  }
+}
+
 // DELETE /api/produtos/:id/midias/:midiaId (admin)
 async function removerMidia(req, res, next) {
   try {
@@ -96,5 +123,7 @@ module.exports = {
   atualizar,
   excluir,
   adicionarMidia,
+  gerarTokenUpload,
+  adicionarMidiaBlob,
   removerMidia,
 };

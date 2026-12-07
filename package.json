@@ -3,9 +3,36 @@
   "version": "1.0.0",
   "private": true,
   "description": "LojasLeo - loja virtual com painel administrativo",
+  "workspaces": [
+    "backend"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
-    "instalar": "npm --prefix backend install",
-    "start": "npm --prefix backend start",
-    "dev": "npm --prefix backend run dev"
+    "instalar": "npm install",
+    "build": "node backend/scripts/build-assets.js",
+    "prestart": "npm run build",
+    "start": "npm --workspace backend start",
+    "dev": "npm run build && npm --workspace backend run dev",
+    "migrate:products": "node backend/scripts/migrate-products.js",
+    "test": "node --test backend/test/*.test.js"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
+    "@vercel/blob": "2.4.0",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "jsonwebtoken": "^9.0.2",
+    "nodemailer": "10.6.4",
+    "sqlite3": "^6.0.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "overrides": {
+    "tar": "8.1.4"
   }
 }

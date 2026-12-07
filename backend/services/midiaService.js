@@ -2,7 +2,11 @@
 const fs = require('fs/promises');
 const path = require('path');
 const crypto = require('crypto');
+const { del, head } = require('@vercel/blob');
+const { handleUpload } = require('@vercel/blob/client');
 const regras = require('../config/midia');
+const config = require('../config');
+const logger = require('../utils/logger');
 const ErroHttp = require('../utils/erroHttp');
 const { detectar } = require('../utils/tipoArquivo');
 const { duracaoMp4 } = require('../utils/duracaoVideo');
@@ -11,12 +15,35 @@ const midiaModel = require('../models/produtoMidiaModel');
 
 // Monta a mídia como o frontend vai receber
 function formatar(midia) {
-  return { id: midia.id, tipo: midia.tipo, url: regras.urlBase + midia.arquivo };
+  const url = /^https?:\/\//i.test(midia.arquivo)
+    ? midia.arquivo
+    : regras.urlBase + midia.arquivo;
+  return { id: midia.id, tipo: midia.tipo, url };
 }
 
-// Apaga um arquivo do disco (se já não existir, tudo bem)
-async function apagarArquivo(nomeArquivo) {
-  await fs.unlink(path.join(regras.pastaUploads, nomeArquivo)).catch(() => {});
+// Remove mídia persistente em Blob ou arquivo local.
+async function apagarArquivo(arquivo) {
+  if (/^https:\/\//i.test(arquivo)) {
+    if (!config.blobToken) {
+      throw new Error('BLOB_READ_WRITE_TOKEN é obrigatório para remover mídia do Blob.');
+    }
+    await del(arquivo, { token: config.blobToken });
+    return;
+  }
+
+  try {
+    await fs.unlink(path.join(regras.pastaUploads, arquivo));
+  } catch (erro) {
+    if (erro.code !== 'ENOENT') throw erro;
+  }
+}
+
+async function limparBlobComLog(arquivo) {
+  try {
+    await apagarArquivo(arquivo);
+  } catch (erro) {
+    logger.erro(`Falha ao remover Blob órfão: ${erro.message}`);
+  }
 }
 
 // Confere as regras de uma IMAGEM; lança erro se algo estiver errado
@@ -47,6 +74,185 @@ function validarVideo(buffer, contagem) {
       400,
       `O vídeo precisa ter entre ${regras.videoMinSegundos} e ${regras.videoMaxSegundos} segundos (o seu tem ${Math.round(segundos)} s)`
     );
+  }
+}
+
+function lerPayloadUpload(payload) {
+  try {
+    const dados = JSON.parse(payload || '{}');
+    if (!Number.isInteger(dados.productId)) throw new Error('productId inválido');
+    return dados;
+  } catch {
+    throw new ErroHttp(400, 'Metadados de upload inválidos');
+  }
+}
+
+function validarMetadataUpload(dados, contagem) {
+  const tipoPorMime = {
+    'image/jpeg': 'imagem',
+    'image/png': 'imagem',
+    'image/webp': 'imagem',
+    'video/mp4': 'video',
+  };
+  const tipo = tipoPorMime[dados.contentType];
+  if (!tipo) {
+    throw new ErroHttp(415, 'Formato não aceito. Use imagem JPG, PNG ou WebP, ou vídeo MP4.');
+  }
+  if (!Number.isSafeInteger(dados.size) || dados.size <= 0) {
+    throw new ErroHttp(400, 'Tamanho de arquivo inválido');
+  }
+
+  if (tipo === 'imagem') {
+    if (dados.size > regras.maxImagemBytes) {
+      throw new ErroHttp(413, `Cada imagem pode ter no máximo ${regras.maxImagemBytes / 1024 / 1024} MB`);
+    }
+    if (contagem.imagens >= regras.maxImagens) {
+      throw new ErroHttp(400, `Cada produto pode ter no máximo ${regras.maxImagens} imagens`);
+    }
+  } else {
+    if (dados.size > regras.maxVideoBytes) {
+      throw new ErroHttp(413, `O vídeo pode ter no máximo ${regras.maxVideoBytes / 1024 / 1024} MB`);
+    }
+    if (contagem.videos >= regras.maxVideos) {
+      throw new ErroHttp(400, 'Este produto já tem um vídeo. Remova o atual para enviar outro.');
+    }
+    if (
+      !Number.isFinite(dados.duration) ||
+      dados.duration < regras.videoMinSegundos ||
+      dados.duration > regras.videoMaxSegundos
+    ) {
+      throw new ErroHttp(
+        400,
+        `O vídeo precisa ter entre ${regras.videoMinSegundos} e ${regras.videoMaxSegundos} segundos`
+      );
+    }
+  }
+
+  return tipo;
+}
+
+function validarCaminhoBlob(pathname, produtoId, contentType) {
+  const extensaoPorMime = {
+    'image/jpeg': 'jpg',
+    'image/png': 'png',
+    'image/webp': 'webp',
+    'video/mp4': 'mp4',
+  };
+  const extensao = extensaoPorMime[contentType];
+  const padrao = new RegExp(`^products/${produtoId}/[0-9a-f-]{36}\\.${extensao}$`, 'i');
+  if (!extensao || !padrao.test(pathname)) {
+    throw new ErroHttp(400, 'Caminho de upload inválido');
+  }
+}
+
+function validarUrlBlob(url, produtoId, contentType) {
+  let endereco;
+  try {
+    endereco = new URL(url);
+  } catch {
+    throw new ErroHttp(400, 'URL de mídia inválida');
+  }
+  if (
+    endereco.protocol !== 'https:' ||
+    !endereco.hostname.endsWith('.public.blob.vercel-storage.com')
+  ) {
+    throw new ErroHttp(400, 'A mídia precisa estar armazenada no Vercel Blob público');
+  }
+  let pathname;
+  try {
+    pathname = decodeURIComponent(endereco.pathname).replace(/^\/+/, '');
+  } catch {
+    throw new ErroHttp(400, 'Caminho da mídia inválido');
+  }
+  validarCaminhoBlob(pathname, produtoId, contentType);
+  return { url: endereco.toString(), pathname };
+}
+
+async function gerarTokenUpload(produtoId, request, body) {
+  if (!config.blobToken) {
+    throw new ErroHttp(503, 'Configure o Vercel Blob antes de enviar mídias');
+  }
+  if (!(await produtoModel.buscarPorId(produtoId))) {
+    throw new ErroHttp(404, 'Produto não encontrado');
+  }
+
+  return handleUpload({
+    request,
+    body,
+    onBeforeGenerateToken: async (pathname, clientPayload) => {
+      const dados = lerPayloadUpload(clientPayload);
+      if (dados.productId !== produtoId) {
+        throw new ErroHttp(400, 'Produto do upload não corresponde à rota');
+      }
+      validarCaminhoBlob(pathname, produtoId, dados.contentType);
+      const tipo = validarMetadataUpload(
+        dados,
+        await midiaModel.contarPorTipo(produtoId)
+      );
+
+      return {
+        allowedContentTypes: [dados.contentType],
+        maximumSizeInBytes: dados.size,
+        addRandomSuffix: false,
+        tokenPayload: JSON.stringify({ productId: produtoId, tipo }),
+      };
+    },
+  });
+}
+
+async function adicionarBlob(produtoId, dados) {
+  if (!config.blobToken) {
+    throw new ErroHttp(503, 'Configure o Vercel Blob antes de enviar mídias');
+  }
+  if (!(await produtoModel.buscarPorId(produtoId))) {
+    throw new ErroHttp(404, 'Produto não encontrado');
+  }
+  if (dados.productId !== produtoId) {
+    throw new ErroHttp(400, 'Produto do upload não corresponde à rota');
+  }
+
+  const contagem = await midiaModel.contarPorTipo(produtoId);
+  const tipo = validarMetadataUpload(dados, contagem);
+  const arquivo = validarUrlBlob(dados.url, produtoId, dados.contentType);
+
+  try {
+    const informacoes = await head(arquivo.url, { token: config.blobToken });
+    if (
+      informacoes.pathname !== arquivo.pathname ||
+      informacoes.contentType !== dados.contentType ||
+      informacoes.size !== dados.size
+    ) {
+      throw new ErroHttp(400, 'Os dados da mídia não correspondem ao arquivo enviado');
+    }
+
+    const resposta = await fetch(arquivo.url, { redirect: 'error' });
+    if (!resposta.ok) throw new ErroHttp(502, 'Não foi possível verificar o arquivo enviado');
+    const buffer = Buffer.from(await resposta.arrayBuffer());
+    if (buffer.length !== informacoes.size) {
+      throw new ErroHttp(400, 'O tamanho do arquivo enviado não corresponde ao esperado');
+    }
+
+    const tipoReal = detectar(buffer);
+    if (!tipoReal || tipoReal.tipo !== tipo) {
+      throw new ErroHttp(415, 'O conteúdo do arquivo não corresponde ao formato informado');
+    }
+    if (tipo === 'imagem') validarImagem(buffer, contagem);
+    else validarVideo(buffer, contagem);
+  } catch (erro) {
+    await limparBlobComLog(arquivo.url);
+    throw erro;
+  }
+
+  try {
+    const id = await midiaModel.criar({
+      produtoId,
+      tipo,
+      arquivo: arquivo.url,
+    });
+    return formatar(await midiaModel.buscarPorId(id));
+  } catch (erro) {
+    await limparBlobComLog(arquivo.url);
+    throw erro;
   }
 }
 
@@ -125,6 +331,8 @@ function listarArquivosDoProduto(produtoId) {
 
 module.exports = {
   adicionar,
+  gerarTokenUpload,
+  adicionarBlob,
   remover,
   agruparPorProduto,
   listarArquivosDoProduto,

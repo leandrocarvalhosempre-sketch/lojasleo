@@ -25,13 +25,17 @@ router.post('/', produtoController.criar);
 router.put('/:id', produtoController.atualizar);
 router.delete('/:id', produtoController.excluir);
 
-// Envio de arquivo: o corpo da requisição é o arquivo "cru" (um por vez).
-// express.raw entrega esse corpo como Buffer, até o limite do vídeo.
-router.post(
-  '/:id/midias',
-  express.raw({ type: '*/*', limit: regras.maxVideoBytes + 1024 * 1024 }),
-  produtoController.adicionarMidia
-);
+router.post('/:id/midias/upload-token', produtoController.gerarTokenUpload);
+router.post('/:id/midias/blob', produtoController.adicionarMidiaBlob);
+
+// Upload local usa o arquivo no corpo; no Vercel, a mídia vai direto ao Blob.
+if (!process.env.VERCEL) {
+  router.post(
+    '/:id/midias',
+    express.raw({ type: '*/*', limit: regras.maxVideoBytes + 1024 * 1024 }),
+    produtoController.adicionarMidia
+  );
+}
 router.delete('/:id/midias/:midiaId', produtoController.removerMidia);
 
 module.exports = router;

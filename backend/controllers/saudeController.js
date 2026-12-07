@@ -2,12 +2,14 @@
 // Controller recebe a requisição, chama os models e devolve a resposta.
 const usuarioModel = require('../models/usuarioModel');
 const agenteModel = require('../models/agenteModel');
+const config = require('../config');
 
 // GET /api/saude
 function saude(req, res) {
   res.json({
     sucesso: true,
     mensagem: 'LeoAgents AI está funcionando!',
+    uploadsDiretos: Boolean(process.env.VERCEL || config.blobToken),
   });
 }
 

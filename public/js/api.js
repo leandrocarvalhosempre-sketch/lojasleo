@@ -37,6 +37,20 @@ async function api(metodo, caminho, corpo) {
 // Envia UM arquivo (foto ou vídeo) como corpo da requisição.
 // Exemplo: apiEnviarArquivo('/produtos/3/midias', arquivoDoInput)
 async function apiEnviarArquivo(caminho, arquivo) {
+  const saude = await api('GET', '/saude');
+  if (saude.uploadsDiretos) {
+    const correspondencia = caminho.match(/^\/produtos\/(\d+)\/midias$/);
+    if (!correspondencia) throw new Error('Rota de envio de mídia inválida');
+    if (typeof window.uploadProductMedia !== 'function') {
+      throw new Error('O envio direto de mídia não foi carregado');
+    }
+
+    const token = localStorage.getItem(CHAVE_TOKEN);
+    if (!token) throw new Error('Faça login novamente para enviar arquivos');
+    const blob = await window.uploadProductMedia(correspondencia[1], arquivo, token);
+    return api('POST', caminho + '/blob', blob);
+  }
+
   const resposta = await fetch('/api' + caminho, {
     method: 'POST',
     headers: montarCabecalhos(arquivo.type || 'application/octet-stream'),
