@@ -11,6 +11,9 @@ const router = express.Router();
 // Públicas: qualquer visitante vê os produtos ativos
 router.get('/', produtoController.listarPublicos);
 
+// Carrinho: o navegador manda os ids e recebe os dados atuais (precisa vir antes de "/:id")
+router.post('/carrinho', produtoController.listarPorIds);
+
 // Lista completa (inclui ocultos): só admin
 router.get('/admin', autenticar, exigirPerfil('admin'), produtoController.listarTodos);
 
@@ -28,7 +31,6 @@ router.delete('/:id', produtoController.excluir);
 router.post('/:id/midias/upload-token', produtoController.gerarTokenUpload);
 router.post('/:id/midias/blob', produtoController.adicionarMidiaBlob);
 
-// Upload local usa o arquivo no corpo; no Vercel, a mídia vai direto ao Blob.
 if (!process.env.VERCEL) {
   router.post(
     '/:id/midias',

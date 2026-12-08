@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<!-- verificar-email.html - página aberta pelo link do e-mail de confirmação. Só estrutura (HTML). -->
+<html lang="pt-BR" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>Confirmar e-mail - LojasLeo</title>
+  <link rel="icon" type="image/png" href="/images/favicon.png">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/css/estilo.css" rel="stylesheet">
+</head>
+<body>
+  <main class="caixa-login px-3">
+    <a href="/html/loja.html"><img class="logo-login" src="/images/logo.jpg" alt="Leo"></a>
+
+    <div class="card shadow">
+      <div class="card-body p-4 text-center">
+        <h1 class="h4 mb-3 titulo-ouro">Confirmar e-mail</h1>
+        <p id="resultado" class="mb-3">Confirmando seu e-mail...</p>
+        <a id="botao-login" class="btn btn-primary w-100" href="/html/login.html" hidden>Ir para o login</a>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/verificar-email.js"></script>
+</body>
+</html>

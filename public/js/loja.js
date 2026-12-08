@@ -1,5 +1,5 @@
 // loja.js - lógica do catálogo público: busca os produtos e desenha os cartões.
-// Depende de api.js e utilidades.js.
+// Depende de api.js, utilidades.js e carrinho.js.
 
 const lista = document.getElementById('lista-produtos');
 const aviso = document.getElementById('aviso');
@@ -35,9 +35,17 @@ function criarCartao(produto) {
   );
 
   const temVideo = produto.midias.some((m) => m.tipo === 'video');
-  const botao = criarElemento('a', 'btn btn-outline-primary btn-sm', temVideo ? 'Ver detalhes e vídeo' : 'Ver detalhes');
-  botao.href = enderecoDetalhe;
-  corpo.appendChild(botao);
+  const detalhes = criarElemento('a', 'btn btn-outline-primary btn-sm', temVideo ? 'Ver detalhes e vídeo' : 'Ver detalhes');
+  detalhes.href = enderecoDetalhe;
+
+  const adicionar = criarBotao('Adicionar ao carrinho', 'btn-primary', () => {
+    adicionarAoCarrinho(produto.id);
+    confirmarAdicao(adicionar);
+  });
+
+  const botoes = criarElemento('div', 'd-flex flex-wrap gap-2');
+  botoes.append(adicionar, detalhes);
+  corpo.appendChild(botoes);
 
   cartao.appendChild(corpo);
   coluna.appendChild(cartao);

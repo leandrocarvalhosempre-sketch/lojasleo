@@ -18,6 +18,9 @@ function mostrarAlertaContato(mensagem, tipo) {
 // Visitante vê o convite para entrar; cliente logado vê o formulário
 if (logado) {
   formContato.hidden = false;
+  // Links como "Falar sobre este pedido" já trazem o assunto: contato.html?assunto=Pedido #12
+  document.getElementById('c-assunto').value =
+    (new URLSearchParams(window.location.search).get('assunto') || '').slice(0, 120);
   document.getElementById('quem').textContent =
     'Enviando como ' + logado.nome + ' (' + logado.email + ')';
 } else {

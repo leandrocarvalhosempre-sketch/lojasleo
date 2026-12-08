@@ -2,7 +2,6 @@ const path = require('path');
 const express = require('express');
 const cors = require('cors');
 
-const regrasMidia = require('./config/midia');
 const { inicializar } = require('./services/startup');
 const rotas = require('./routes');
 const { rotaNaoEncontrada, tratarErros } = require('./middleware/tratamentoErros');
@@ -24,6 +23,7 @@ app.use(async (req, res, next) => {
 app.use('/api', rotas);
 
 if (!process.env.VERCEL) {
+  const regrasMidia = require('./config/midia');
   app.use(
     '/uploads',
     express.static(regrasMidia.pastaUploads, {
@@ -33,7 +33,21 @@ if (!process.env.VERCEL) {
 }
 
 app.get('/', (req, res) => res.redirect('/html/loja.html'));
-app.use(express.static(path.join(__dirname, '..', 'public')));
+if (!process.env.VERCEL) {
+  app.get('/js/blob-upload.js', (req, res, next) => {
+    res.sendFile(
+      path.join(__dirname, '..', 'public', 'js', 'blob-upload.js'),
+      (erro) => {
+        if (erro) next(erro);
+      }
+    );
+  });
+}
+app.use(
+  express.static(
+    path.join(__dirname, '..', process.env.VERCEL ? 'public' : 'frontend')
+  )
+);
 
 app.use(rotaNaoEncontrada);
 app.use(tratarErros);

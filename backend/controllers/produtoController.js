@@ -19,6 +19,15 @@ async function listarPublicos(req, res, next) {
   }
 }
 
+// POST /api/produtos/carrinho (público)   corpo: { "ids": [1, 2, 3] }
+async function listarPorIds(req, res, next) {
+  try {
+    res.json({ sucesso: true, produtos: await produtoService.listarPorIds(req.body.ids) });
+  } catch (erro) {
+    next(erro);
+  }
+}
+
 // GET /api/produtos/:id (público): detalhe de um produto ativo
 async function obterPublico(req, res, next) {
   try {
@@ -78,7 +87,6 @@ async function adicionarMidia(req, res, next) {
   }
 }
 
-// POST /api/produtos/:id/midias/upload-token (admin): autoriza envio direto ao Blob
 async function gerarTokenUpload(req, res, next) {
   try {
     const resposta = await midiaService.gerarTokenUpload(
@@ -92,7 +100,6 @@ async function gerarTokenUpload(req, res, next) {
   }
 }
 
-// POST /api/produtos/:id/midias/blob (admin): registra uma mídia já enviada ao Blob
 async function adicionarMidiaBlob(req, res, next) {
   try {
     const midia = await midiaService.adicionarBlob(
@@ -117,6 +124,7 @@ async function removerMidia(req, res, next) {
 
 module.exports = {
   listarPublicos,
+  listarPorIds,
   obterPublico,
   listarTodos,
   criar,

@@ -26,6 +26,15 @@ formulario.addEventListener('submit', async (evento) => {
 
     salvarSessao(token, usuario);
 
+    // Se a pessoa veio de uma página que pediu login (ex: finalizar pedido), volta para ela.
+    // Só aceitamos endereços internos do site (evita redirecionar para sites de terceiros).
+    const voltar = sessionStorage.getItem('leoagents_voltar');
+    sessionStorage.removeItem('leoagents_voltar');
+    if (voltar && /^\/html\/[a-z-]+\.html$/.test(voltar) && usuario.perfil !== 'admin') {
+      window.location.href = voltar;
+      return;
+    }
+
     // O servidor diz o perfil: admin vai para o painel, cliente para a loja
     window.location.href =
       usuario.perfil === 'admin' ? '/html/admin.html' : '/html/loja.html';

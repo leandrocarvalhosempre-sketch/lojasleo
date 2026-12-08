@@ -1,0 +1,263 @@
+/* Tema LojasLeo: preto e dourado, combinando com a logo do leão.
+   O Bootstrap 5 (tema escuro) faz a base; aqui só trocamos as cores. */
+
+:root {
+  --leo-preto: #000000;
+  --leo-grafite: #111111;
+  --leo-ouro: #e8b923;
+  --leo-ouro-claro: #ffd84d;
+  --leo-ouro-escuro: #b8860b;
+  --leo-borda: #4a3b0c;
+  --leo-texto: #f3ead2;
+}
+
+/* ---------- Base ---------- */
+body {
+  background-color: var(--leo-preto);
+  color: var(--leo-texto);
+}
+
+a {
+  color: var(--leo-ouro);
+}
+a:hover {
+  color: var(--leo-ouro-claro);
+}
+
+.text-muted,
+.card-text {
+  color: #a99f85 !important;
+}
+
+/* ---------- Menu superior ---------- */
+.navbar-leo {
+  background-color: var(--leo-preto);
+  border-bottom: 2px solid var(--leo-ouro);
+}
+.navbar-leo .navbar-brand {
+  color: var(--leo-ouro);
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+.logo-menu {
+  height: 44px;
+  width: 44px;
+}
+
+/* ---------- Botões ---------- */
+.btn-primary {
+  --bs-btn-color: #000;
+  --bs-btn-bg: var(--leo-ouro);
+  --bs-btn-border-color: var(--leo-ouro);
+  --bs-btn-hover-color: #000;
+  --bs-btn-hover-bg: var(--leo-ouro-claro);
+  --bs-btn-hover-border-color: var(--leo-ouro-claro);
+  --bs-btn-active-color: #000;
+  --bs-btn-active-bg: var(--leo-ouro-escuro);
+  --bs-btn-active-border-color: var(--leo-ouro-escuro);
+  --bs-btn-focus-shadow-rgb: 232, 185, 35;
+  background-image: none; /* garante cor lisa, sem degradê de outros temas */
+  font-weight: 600;
+}
+.btn-outline-primary {
+  --bs-btn-color: var(--leo-ouro);
+  --bs-btn-border-color: var(--leo-ouro);
+  --bs-btn-hover-color: #000;
+  --bs-btn-hover-bg: var(--leo-ouro);
+  --bs-btn-hover-border-color: var(--leo-ouro);
+  --bs-btn-active-color: #000;
+  --bs-btn-active-bg: var(--leo-ouro-claro);
+  --bs-btn-focus-shadow-rgb: 232, 185, 35;
+}
+
+/* ---------- Cartões e tabelas ---------- */
+.card {
+  --bs-card-bg: var(--leo-grafite);
+  --bs-card-color: var(--leo-texto);
+  --bs-card-border-color: var(--leo-borda);
+}
+.card .table {
+  --bs-table-bg: var(--leo-grafite);
+  --bs-table-color: var(--leo-texto);
+  --bs-table-border-color: var(--leo-borda);
+}
+.card-title {
+  color: var(--leo-ouro-claro);
+}
+
+/* ---------- Formulários ---------- */
+.form-control,
+.form-control:focus {
+  background-color: #0b0b0b;
+  color: var(--leo-texto);
+  border-color: var(--leo-borda);
+}
+.form-control:focus {
+  border-color: var(--leo-ouro);
+  box-shadow: 0 0 0 0.2rem rgba(232, 185, 35, 0.25);
+}
+.form-check-input:checked {
+  background-color: var(--leo-ouro);
+  border-color: var(--leo-ouro);
+}
+
+/* ---------- Detalhes ---------- */
+/* Título com degradê dourado */
+.titulo-ouro {
+  background: linear-gradient(180deg, var(--leo-ouro-claro), var(--leo-ouro-escuro));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 700;
+}
+
+/* Faixa de abertura da loja com a logo */
+.destaque {
+  text-align: center;
+  padding: 32px 0 8px;
+}
+.logo-destaque {
+  width: 200px;
+  max-width: 60%;
+  height: auto;
+}
+
+/* Imagem do produto com altura fixa para alinhar a grade */
+.produto-imagem {
+  height: 180px;
+  object-fit: cover;
+  background-color: #1a1a1a;
+}
+
+/* Preço em dourado */
+.produto-preco {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--leo-ouro);
+}
+
+/* Caixa central das páginas de login e cadastro */
+.caixa-login {
+  max-width: 420px;
+  margin: 24px auto 60px;
+}
+.logo-login {
+  display: block;
+  width: 160px;
+  max-width: 50%;
+  height: auto;
+  margin: 0 auto 8px;
+}
+
+/* ---------- Painel do administrador ---------- */
+.nav-pills .nav-link {
+  color: var(--leo-texto);
+}
+.nav-pills .nav-link:hover {
+  color: var(--leo-ouro-claro);
+}
+.nav-pills .nav-link.active {
+  background-color: var(--leo-ouro);
+  color: #000;
+  font-weight: 600;
+}
+
+/* Cartões de números da tela Resumo */
+.cartao-resumo .valor {
+  font-size: 2.2rem;
+  font-weight: 700;
+  color: var(--leo-ouro);
+  line-height: 1.1;
+}
+
+/* Texto da mensagem do cliente mantém as quebras de linha */
+.texto-mensagem {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Mensagem ainda não lida ganha uma borda dourada */
+.mensagem-nova {
+  border-color: var(--leo-ouro) !important;
+}
+
+/* ---------- Fotos e vídeo dos produtos ---------- */
+/* Miniatura clicável (galeria da página do produto e do painel) */
+.miniatura {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  background-color: #1a1a1a;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.miniatura.ativa {
+  border-color: var(--leo-ouro);
+}
+.miniatura-video {
+  color: var(--leo-ouro);
+  font-size: 0.8rem;
+  border-color: var(--leo-borda);
+}
+
+/* Miniatura pequena na tabela do painel */
+.miniatura-tabela {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 6px;
+  background-color: #1a1a1a;
+}
+
+/* Visor grande da página do produto */
+.visor {
+  background-color: #0b0b0b;
+  border: 1px solid var(--leo-borda);
+  border-radius: 8px;
+  min-height: 240px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.visor-midia {
+  width: 100%;
+  max-height: 460px;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+/* ---------- Conversas (balões) ---------- */
+.balao {
+  max-width: 88%;
+  padding: 10px 14px;
+  border: 1px solid var(--leo-borda);
+  border-radius: 12px;
+  background-color: #0b0b0b;
+}
+.balao small {
+  display: block;
+  margin-bottom: 2px;
+  color: #a99f85;
+}
+/* Balão de quem está olhando a tela: vai para a direita, em tom dourado escuro */
+.balao-meu {
+  margin-left: auto;
+  background-color: #241c06;
+  border-color: var(--leo-ouro-escuro);
+}
+
+/* ---------- Carrinho e pedidos ---------- */
+.miniatura-carrinho {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 6px;
+  background-color: #1a1a1a;
+}
+.campo-quantidade {
+  width: 84px;
+}
+.campo-rastreio {
+  max-width: 240px;
+}

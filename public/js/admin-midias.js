@@ -72,7 +72,21 @@ async function enviarArquivos(produtoId, imagens, video) {
   const fila = video ? [...imagens, video] : imagens;
   for (const arquivo of fila) {
     try {
-      await apiEnviarArquivo('/produtos/' + produtoId + '/midias', arquivo);
+      const local =
+        location.hostname === 'localhost' ||
+        location.hostname === '127.0.0.1' ||
+        location.hostname === '[::1]';
+
+      if (!local && typeof window.uploadProductMedia === 'function') {
+        const midia = await window.uploadProductMedia(
+          produtoId,
+          arquivo,
+          localStorage.getItem('leoagents_token')
+        );
+        await api('POST', '/produtos/' + produtoId + '/midias/blob', midia);
+      } else {
+        await apiEnviarArquivo('/produtos/' + produtoId + '/midias', arquivo);
+      }
     } catch (erro) {
       throw new Error(arquivo.name + ': ' + erro.message);
     }

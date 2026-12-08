@@ -3,12 +3,16 @@ const path = require('path');
 require('dotenv').config({ path: path.resolve(__dirname, '..', '.env') });
 
 const ambiente =
-  process.env.AMBIENTE ||
-  (process.env.VERCEL ? 'producao' : 'desenvolvimento');
+  process.env.AMBIENTE || (process.env.VERCEL ? 'producao' : 'desenvolvimento');
 
 // Em produção é proibido usar o segredo padrão: seria uma falha de segurança
-if (ambiente === 'producao' && !process.env.JWT_SEGREDO) {
-  throw new Error('Defina JWT_SEGREDO no .env antes de rodar em produção.');
+if (
+  ambiente === 'producao' &&
+  (!process.env.JWT_SEGREDO ||
+    process.env.JWT_SEGREDO === 'segredo-apenas-para-desenvolvimento' ||
+    process.env.JWT_SEGREDO === 'troque-este-segredo-por-um-texto-longo-e-aleatorio')
+) {
+  throw new Error('Defina um JWT_SEGREDO forte antes de rodar em produção.');
 }
 
 // Objeto com todas as configurações do sistema.
@@ -17,7 +21,7 @@ const config = {
   porta: process.env.PORTA || 3000,
   ambiente,
 
-  // Use SQLite localmente e Postgres na implantação Vercel/Neon.
+  // SQLite localmente e Postgres persistente na Vercel.
   dbClient: process.env.DB_CLIENT || (process.env.VERCEL ? 'postgres' : 'sqlite'),
 
   // Onde fica o arquivo do SQLite (relativo à pasta backend)
@@ -27,6 +31,9 @@ const config = {
     process.env.DATABASE_URL_UNPOOLED ||
     '',
   blobToken: process.env.BLOB_READ_WRITE_TOKEN || '',
+  blobConfigurado: Boolean(
+    process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID
+  ),
 
   // Autenticação (JWT)
   jwtSegredo: process.env.JWT_SEGREDO || 'segredo-apenas-para-desenvolvimento',

@@ -89,6 +89,36 @@ const comandos = [
     usado INTEGER NOT NULL DEFAULT 0,
     criado_em TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
   )`,
+  `CREATE TABLE IF NOT EXISTS pedidos (
+    id SERIAL PRIMARY KEY,
+    usuario_id INTEGER NOT NULL REFERENCES usuarios(id),
+    status TEXT NOT NULL DEFAULT 'aguardando_pagamento',
+    total_centavos INTEGER NOT NULL,
+    cliente_nome TEXT NOT NULL,
+    cliente_email TEXT NOT NULL,
+    entrega_nome TEXT NOT NULL,
+    entrega_telefone TEXT NOT NULL,
+    entrega_cep TEXT NOT NULL,
+    entrega_logradouro TEXT NOT NULL,
+    entrega_numero TEXT NOT NULL,
+    entrega_complemento TEXT,
+    entrega_bairro TEXT NOT NULL,
+    entrega_cidade TEXT NOT NULL,
+    entrega_uf TEXT NOT NULL,
+    observacoes TEXT,
+    codigo_rastreio TEXT,
+    pago_em TIMESTAMPTZ,
+    criado_em TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    atualizado_em TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+  )`,
+  `CREATE TABLE IF NOT EXISTS pedido_itens (
+    id SERIAL PRIMARY KEY,
+    pedido_id INTEGER NOT NULL REFERENCES pedidos(id) ON DELETE CASCADE,
+    produto_id INTEGER REFERENCES produtos(id) ON DELETE SET NULL,
+    nome_produto TEXT NOT NULL,
+    preco_centavos INTEGER NOT NULL,
+    quantidade INTEGER NOT NULL
+  )`,
 ];
 
 async function criarTabelas() {

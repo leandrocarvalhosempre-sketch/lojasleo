@@ -29,19 +29,24 @@ Express como Function.
 
 1. Importe este repositório na Vercel e use `lojasleo` como nome do projeto.
    O domínio `lojasleo.vercel.app` depende de disponibilidade.
-2. Associe um banco Neon na região `sa-east-1` e uma loja Vercel Blob ao
-   projeto.
+2. Associe um banco Neon e uma loja Vercel Blob ao projeto. Prefira uma região
+   próxima dos usuários e mantenha a Function na mesma região do banco.
 3. Configure estas variáveis no painel da Vercel, sem adicioná-las ao Git:
    - `DB_CLIENT=postgres`
-   - A integração Neon da Vercel fornece `DATABASE_URL_UNPOOLED`; o app também
-     aceita `DATABASE_URL` para configuração manual e migrações locais.
-   - `BLOB_READ_WRITE_TOKEN` (token fornecido pela Blob Store)
+   - A integração Neon fornece `DATABASE_URL` (preferida) e
+     `DATABASE_URL_UNPOOLED`.
+   - Conecte o Blob Store ao projeto. Para uso local, configure
+     `BLOB_READ_WRITE_TOKEN`.
    - `AMBIENTE=producao`
    - `JWT_SEGREDO` (valor longo e aleatório)
    - `ADMIN_NOME`, `ADMIN_EMAIL` e `ADMIN_SENHA`
    - `URL_SITE=https://lojasleo.vercel.app` após confirmar o domínio
 4. A aplicação cria o schema e a conta administradora na inicialização. O
    banco local continua independente.
+
+O deploy é feito a partir da raiz do repositório. O comando de build copia
+`frontend\` para `public\` e gera o bundle do upload direto ao Blob. A Vercel
+serve os arquivos estáticos pelo CDN e executa o Express como Function.
 
 Uploads de mídia na Vercel são enviados diretamente do navegador ao Blob, para
 suportar imagens de até 5 MB e vídeos de até 50 MB sem exceder o limite de

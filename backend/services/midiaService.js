@@ -21,13 +21,9 @@ function formatar(midia) {
   return { id: midia.id, tipo: midia.tipo, url };
 }
 
-// Remove mídia persistente em Blob ou arquivo local.
 async function apagarArquivo(arquivo) {
   if (/^https:\/\//i.test(arquivo)) {
-    if (!config.blobToken) {
-      throw new Error('BLOB_READ_WRITE_TOKEN é obrigatório para remover mídia do Blob.');
-    }
-    await del(arquivo, { token: config.blobToken });
+    await del(arquivo, config.blobToken ? { token: config.blobToken } : {});
     return;
   }
 
@@ -38,11 +34,11 @@ async function apagarArquivo(arquivo) {
   }
 }
 
-async function limparBlobComLog(arquivo) {
+async function limparArquivoComLog(arquivo) {
   try {
     await apagarArquivo(arquivo);
   } catch (erro) {
-    logger.erro(`Falha ao remover Blob órfão: ${erro.message}`);
+    logger.erro(`Falha ao remover mídia órfã: ${erro.message}`);
   }
 }
 
@@ -158,6 +154,7 @@ function validarUrlBlob(url, produtoId, contentType) {
   ) {
     throw new ErroHttp(400, 'A mídia precisa estar armazenada no Vercel Blob público');
   }
+
   let pathname;
   try {
     pathname = decodeURIComponent(endereco.pathname).replace(/^\/+/, '');
@@ -168,10 +165,14 @@ function validarUrlBlob(url, produtoId, contentType) {
   return { url: endereco.toString(), pathname };
 }
 
-async function gerarTokenUpload(produtoId, request, body) {
-  if (!config.blobToken) {
-    throw new ErroHttp(503, 'Configure o Vercel Blob antes de enviar mídias');
+function exigirBlobConfigurado() {
+  if (!config.blobConfigurado) {
+    throw new ErroHttp(503, 'Conecte um armazenamento Vercel Blob para enviar mídias');
   }
+}
+
+async function gerarTokenUpload(produtoId, request, body) {
+  exigirBlobConfigurado();
   if (!(await produtoModel.buscarPorId(produtoId))) {
     throw new ErroHttp(404, 'Produto não encontrado');
   }
@@ -194,29 +195,28 @@ async function gerarTokenUpload(produtoId, request, body) {
         allowedContentTypes: [dados.contentType],
         maximumSizeInBytes: dados.size,
         addRandomSuffix: false,
-        tokenPayload: JSON.stringify({ productId: produtoId, tipo }),
+        tokenPayload: JSON.stringify({ productId, tipo }),
       };
     },
   });
 }
 
 async function adicionarBlob(produtoId, dados) {
-  if (!config.blobToken) {
-    throw new ErroHttp(503, 'Configure o Vercel Blob antes de enviar mídias');
-  }
+  exigirBlobConfigurado();
   if (!(await produtoModel.buscarPorId(produtoId))) {
     throw new ErroHttp(404, 'Produto não encontrado');
   }
-  if (dados.productId !== produtoId) {
+  if (!dados || dados.productId !== produtoId) {
     throw new ErroHttp(400, 'Produto do upload não corresponde à rota');
   }
 
   const contagem = await midiaModel.contarPorTipo(produtoId);
   const tipo = validarMetadataUpload(dados, contagem);
   const arquivo = validarUrlBlob(dados.url, produtoId, dados.contentType);
+  const opcoesToken = config.blobToken ? { token: config.blobToken } : {};
 
   try {
-    const informacoes = await head(arquivo.url, { token: config.blobToken });
+    const informacoes = await head(arquivo.url, opcoesToken);
     if (
       informacoes.pathname !== arquivo.pathname ||
       informacoes.contentType !== dados.contentType ||
@@ -239,7 +239,7 @@ async function adicionarBlob(produtoId, dados) {
     if (tipo === 'imagem') validarImagem(buffer, contagem);
     else validarVideo(buffer, contagem);
   } catch (erro) {
-    await limparBlobComLog(arquivo.url);
+    await limparArquivoComLog(arquivo.url);
     throw erro;
   }
 
@@ -251,7 +251,7 @@ async function adicionarBlob(produtoId, dados) {
     });
     return formatar(await midiaModel.buscarPorId(id));
   } catch (erro) {
-    await limparBlobComLog(arquivo.url);
+    await limparArquivoComLog(arquivo.url);
     throw erro;
   }
 }

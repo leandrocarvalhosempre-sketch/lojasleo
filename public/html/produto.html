@@ -17,7 +17,12 @@
         <img class="logo-menu rounded-circle" src="/images/logo-pequeno.jpg" alt="Leo">
         LojasLeo
       </a>
-      <a class="btn btn-outline-primary btn-sm" href="/html/loja.html">&larr; Voltar para a loja</a>
+      <div class="d-flex gap-2">
+        <a class="btn btn-outline-primary btn-sm" href="/html/carrinho.html">
+          Carrinho <span class="badge text-bg-warning" data-badge-carrinho hidden>0</span>
+        </a>
+        <a class="btn btn-outline-primary btn-sm" href="/html/loja.html">&larr; Voltar para a loja</a>
+      </div>
     </div>
   </nav>
 
@@ -36,7 +41,12 @@
         <h1 id="nome" class="h3 titulo-ouro"></h1>
         <div id="preco" class="produto-preco fs-3 mb-3"></div>
         <p id="descricao" class="texto-mensagem"></p>
-        <a class="btn btn-primary" href="/html/contato.html">Tenho interesse: fale conosco</a>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+          <input id="quantidade" class="form-control campo-quantidade" type="number" min="1" max="20" value="1" aria-label="Quantidade">
+          <button id="btn-adicionar" class="btn btn-primary" type="button">Adicionar ao carrinho</button>
+          <a class="btn btn-outline-primary" href="/html/carrinho.html">Ver carrinho</a>
+        </div>
+        <a class="small" href="/html/contato.html">Tem dúvidas? Fale conosco</a>
       </div>
     </div>
   </main>
@@ -44,6 +54,7 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="/js/api.js"></script>
   <script src="/js/utilidades.js"></script>
+  <script src="/js/carrinho.js"></script>
   <script src="/js/produto.js"></script>
 </body>
 </html>

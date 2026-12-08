@@ -16,6 +16,16 @@ function listarAtivos() {
   return db.buscarTodos('SELECT * FROM produtos WHERE ativo = 1 ORDER BY id DESC');
 }
 
+// Busca vários produtos ativos de uma vez, pelos ids (usado pelo carrinho)
+function listarAtivosPorIds(ids) {
+  if (ids.length === 0) return Promise.resolve([]);
+  const interrogacoes = ids.map(() => '?').join(', ');
+  return db.buscarTodos(
+    `SELECT * FROM produtos WHERE ativo = 1 AND id IN (${interrogacoes})`,
+    ids
+  );
+}
+
 // Lista todos, inclusive inativos (o que o admin vê)
 function listarTodos() {
   return db.buscarTodos('SELECT * FROM produtos ORDER BY id DESC');
@@ -54,6 +64,7 @@ async function contar() {
 module.exports = {
   criar,
   listarAtivos,
+  listarAtivosPorIds,
   listarTodos,
   buscarPorId,
   atualizar,

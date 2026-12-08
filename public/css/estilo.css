@@ -246,3 +246,18 @@ a:hover {
   background-color: #241c06;
   border-color: var(--leo-ouro-escuro);
 }
+
+/* ---------- Carrinho e pedidos ---------- */
+.miniatura-carrinho {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 6px;
+  background-color: #1a1a1a;
+}
+.campo-quantidade {
+  width: 84px;
+}
+.campo-rastreio {
+  max-width: 240px;
+}

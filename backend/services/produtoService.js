@@ -55,6 +55,16 @@ async function listarTodos() {
   return formatarLista(await produtoModel.listarTodos());
 }
 
+// Produtos do carrinho: recebe os ids guardados no navegador e devolve os dados ATUAIS
+// (preço, nome, capa). Produtos ocultos ou excluídos simplesmente não voltam.
+async function listarPorIds(ids) {
+  if (!Array.isArray(ids) || ids.length > 50) {
+    throw new ErroHttp(400, 'Lista de produtos inválida');
+  }
+  const limpos = [...new Set(ids.map(Number))].filter((id) => Number.isInteger(id) && id > 0);
+  return formatarLista(await produtoModel.listarAtivosPorIds(limpos));
+}
+
 // Detalhe de UM produto para a página do produto (só se estiver ativo)
 async function obterPublico(id) {
   const produto = await produtoModel.buscarPorId(id);
@@ -96,4 +106,12 @@ async function excluir(id) {
   for (const midia of midias) await midiaService.apagarArquivo(midia.arquivo);
 }
 
-module.exports = { listarPublicos, listarTodos, obterPublico, criar, atualizar, excluir };
+module.exports = {
+  listarPublicos,
+  listarTodos,
+  listarPorIds,
+  obterPublico,
+  criar,
+  atualizar,
+  excluir,
+};

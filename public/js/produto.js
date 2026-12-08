@@ -1,5 +1,5 @@
 // produto.js - lógica da página de um produto: busca os dados e monta a galeria.
-// Depende de api.js e utilidades.js.
+// Depende de api.js, utilidades.js e carrinho.js.
 
 const visor = document.getElementById('visor');
 const miniaturas = document.getElementById('miniaturas');
@@ -59,6 +59,14 @@ async function carregarProduto() {
 
     produto.midias.forEach((midia) => miniaturas.appendChild(criarMiniatura(midia, produto)));
     if (produto.midias.length > 0) mostrarNoVisor(produto.midias[0], produto.nome);
+
+    // Botão "Adicionar ao carrinho" com a quantidade escolhida (de 1 a 20)
+    const botaoAdicionar = document.getElementById('btn-adicionar');
+    botaoAdicionar.addEventListener('click', () => {
+      const quantidade = Math.floor(Number(document.getElementById('quantidade').value));
+      adicionarAoCarrinho(produto.id, Number.isFinite(quantidade) && quantidade >= 1 ? quantidade : 1);
+      confirmarAdicao(botaoAdicionar);
+    });
 
     aviso.hidden = true;
     document.getElementById('conteudo').hidden = false;

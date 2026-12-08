@@ -6,12 +6,14 @@
 const SECOES = {
   resumo: carregarResumo,
   produtos: carregarProdutos,
+  pedidos: carregarPedidos,
   mensagens: carregarMensagens,
   clientes: carregarClientes,
 };
 
 const alertaGeral = document.getElementById('alerta');
 const badgeMensagens = document.getElementById('badge-mensagens');
+const badgePedidos = document.getElementById('badge-pedidos');
 let temporizadorAviso = null;
 
 // Mostra um aviso no topo do conteúdo (tipo: 'success' ou 'danger').
@@ -30,11 +32,18 @@ function definirBadge(quantidade) {
   badgeMensagens.hidden = quantidade === 0;
 }
 
-// Busca o número atualizado de mensagens não lidas
+// Mostra no menu quantos pedidos pedem uma ação (aguardando pagamento ou a enviar)
+function definirBadgePedidos(quantidade) {
+  badgePedidos.textContent = quantidade;
+  badgePedidos.hidden = quantidade === 0;
+}
+
+// Busca os números atualizados dos selos do menu (mensagens não lidas e pedidos pendentes)
 async function atualizarBadge() {
   try {
     const { resumo } = await api('GET', '/admin/resumo');
     definirBadge(resumo.mensagens.naoLidas);
+    definirBadgePedidos(resumo.pedidos.pendentes);
   } catch (erro) {
     // O contador é só um detalhe: se falhar, ignoramos
   }

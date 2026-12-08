@@ -150,6 +150,48 @@ async function criarTabelas() {
       FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
     )
   `);
+  // Pedidos da loja. O pagamento ainda é combinado com a loja: o status começa
+  // em "aguardando_pagamento" e o admin atualiza conforme o pedido avança.
+  await db.executar(`
+    CREATE TABLE IF NOT EXISTS pedidos (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      usuario_id INTEGER NOT NULL,
+      status TEXT NOT NULL DEFAULT 'aguardando_pagamento',
+      total_centavos INTEGER NOT NULL,
+      cliente_nome TEXT NOT NULL,
+      cliente_email TEXT NOT NULL,
+      entrega_nome TEXT NOT NULL,
+      entrega_telefone TEXT NOT NULL,
+      entrega_cep TEXT NOT NULL,
+      entrega_logradouro TEXT NOT NULL,
+      entrega_numero TEXT NOT NULL,
+      entrega_complemento TEXT,
+      entrega_bairro TEXT NOT NULL,
+      entrega_cidade TEXT NOT NULL,
+      entrega_uf TEXT NOT NULL,
+      observacoes TEXT,
+      codigo_rastreio TEXT,
+      pago_em TEXT,
+      criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      atualizado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+    )
+  `);
+
+  // Itens de cada pedido. Guardam uma CÓPIA do nome e do preço na hora da compra:
+  // se o produto mudar de preço ou for excluído, o pedido antigo continua igual.
+  await db.executar(`
+    CREATE TABLE IF NOT EXISTS pedido_itens (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      pedido_id INTEGER NOT NULL,
+      produto_id INTEGER,
+      nome_produto TEXT NOT NULL,
+      preco_centavos INTEGER NOT NULL,
+      quantidade INTEGER NOT NULL,
+      FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE CASCADE,
+      FOREIGN KEY (produto_id) REFERENCES produtos(id) ON DELETE SET NULL
+    )
+  `);
 }
 
 module.exports = { criarTabelas };
