@@ -1,6 +1,6 @@
 // Envio de e-mails. É o ÚNICO arquivo que fala com o servidor de e-mail (SMTP).
 // Sem SMTP configurado no .env, nada é enviado: em desenvolvimento o e-mail
-// aparece no terminal (e no logs/app.log), assim dá para testar o link.
+// aparece no terminal e em logs/app.log local, assim dá para testar o link.
 const config = require('../config');
 const configEmail = require('../config/email');
 const logger = require('../utils/logger');
