@@ -1,81 +1,78 @@
 # LojasLeo
 
 Loja virtual com painel administrativo, API Express e banco SQLite para uso
-local. A implantação usa Vercel Functions, Neon Postgres e Vercel Blob.
+local. Em produção, a implantação usa Vercel Functions, Neon Postgres e
+Vercel Blob.
+
+## Funcionalidades
+
+- Vitrine com busca, categorias, detalhes de produtos, carrinho e checkout.
+- Painel para gerenciar produtos, mídias, estoque, pedidos, mensagens e clientes.
+- Frete fixo ou grátis por valor mínimo, além de retirada quando habilitada.
+- Relatórios de vendas e exportação de pedidos em CSV.
+- Cadastro de clientes com confirmação de e-mail, login e recuperação de senha.
+- Confirmação de cadastro por e-mail via SMTP, quando configurado.
+
+O pagamento online ainda não está integrado. Os pedidos começam aguardando
+pagamento; o administrador confirma o recebimento manualmente. Consulte
+[pagamentos](documentacao/docs/pagamentos.md).
 
 ## Executar localmente
 
 Requer Node.js 22 ou superior.
 
 ```powershell
-npm run instalar
+npm install
 Copy-Item backend\.env.example backend\.env
 npm start
 ```
 
-Edite `backend\.env` com o e-mail e a senha do administrador. Localmente,
-`DB_CLIENT=sqlite` usa o banco em `backend\database\leoagents.sqlite` e os
-uploads ficam em `backend\uploads`.
+Edite `backend\.env` e defina pelo menos `JWT_SEGREDO`, `ADMIN_EMAIL` e
+`ADMIN_SENHA`. O servidor cria a conta administrativa na inicialização.
+Localmente, `DB_CLIENT=sqlite` usa `backend\database\leoagents.sqlite`; as
+mídias ficam em `backend\uploads`.
 
 - Loja: `http://localhost:3000`
 - Painel: `http://localhost:3000/html/login.html`
 - API: `http://localhost:3000/api`
 
+Sem SMTP, o envio de e-mail fica desativado; no modo de desenvolvimento, os
+links de confirmação e recuperação podem ser usados para teste. Veja as
+variáveis de e-mail em [backend/.env.example](backend/.env.example).
+O envio por e-mail para recuperação de senha ainda não está integrado em
+produção.
+
 ## Vercel
 
-O repositório é implantado pela raiz. Os HTML, CSS, JavaScript e imagens em
-`public\` são servidos como arquivos estáticos; o `server.js` exporta a API
-Express como Function.
+O deploy parte da raiz do repositório. `npm run build` copia `frontend\` para
+`public\` e gera o bundle do upload direto ao Blob. A Vercel serve `public\`
+como arquivos estáticos e executa `server.js` como Function.
 
-1. Importe este repositório na Vercel e use `lojasleo` como nome do projeto.
-   O domínio `lojasleo.vercel.app` depende de disponibilidade.
-2. Associe um banco Neon e uma loja Vercel Blob ao projeto. Prefira uma região
-   próxima dos usuários e mantenha a Function na mesma região do banco.
-3. Configure estas variáveis no painel da Vercel, sem adicioná-las ao Git:
-   - `DB_CLIENT=postgres`
-   - A integração Neon fornece `DATABASE_URL` (preferida) e
-     `DATABASE_URL_UNPOOLED`.
-   - Conecte o Blob Store ao projeto. Para uso local, configure
-     `BLOB_READ_WRITE_TOKEN`.
-   - `AMBIENTE=producao`
-   - `JWT_SEGREDO` (valor longo e aleatório)
-   - `ADMIN_NOME`, `ADMIN_EMAIL` e `ADMIN_SENHA`
-   - `URL_SITE=https://lojasleo.vercel.app` após confirmar o domínio
-4. A aplicação cria o schema e a conta administradora na inicialização. O
-   banco local continua independente.
+Configure no ambiente de produção da Vercel:
 
-   O painel permite administrar produtos, categorias e estoque, acompanhar
-   pedidos, configurar frete/retirada e consultar relatórios de vendas. O estoque
-   é reservado quando o pedido é criado e devolvido se ele for cancelado. Os
-   relatórios e as configurações de administração exigem uma conta admin.
+- `AMBIENTE=producao`
+- `DB_CLIENT=postgres` e a `DATABASE_URL` fornecida pelo Neon
+- `JWT_SEGREDO`, `ADMIN_NOME`, `ADMIN_EMAIL` e `ADMIN_SENHA`
+- `URL_SITE` com o domínio público da loja
+- Uma integração Vercel Blob para uploads de mídia
+- Credenciais SMTP para enviar confirmações de cadastro
 
-   As alterações do schema adicionam as colunas necessárias ao banco existente
-   durante a inicialização. Configure as opções de contato e entrega na seção
-   **Configurações** do painel depois do primeiro login. Na Vercel, os logs da API
-   ficam no Runtime Logs; o arquivo `backend\logs\app.log` é usado somente no
-   desenvolvimento local.
-
-O deploy é feito a partir da raiz do repositório. O comando de build copia
-`frontend\` para `public\` e gera o bundle do upload direto ao Blob. A Vercel
-serve os arquivos estáticos pelo CDN e executa o Express como Function.
-
-Uploads de mídia na Vercel são enviados diretamente do navegador ao Blob, para
-suportar imagens de até 5 MB e vídeos de até 50 MB sem exceder o limite de
-requisição das Functions.
-
-### Migrar os produtos locais
-
-O script `npm run migrate:products` transfere somente os produtos do SQLite
-local para o Neon; não copia usuários, credenciais, mensagens ou mídias. Ele
-usa `DATABASE_URL` de `backend\.env` (arquivo local ignorado pelo Git) e pode
-ser executado depois que o Neon estiver associado. O script cria o schema se
-necessário e pode ser repetido sem duplicar produtos.
+Não publique segredos no Git. As instruções completas estão em
+[produção](documentacao/docs/producao.md).
 
 ## Comandos
 
-```powershell
-npm run instalar
-npm start
-npm run dev
-npm run build
-```
+| Comando | Uso |
+|---|---|
+| `npm start` | Gera os arquivos públicos e inicia o servidor |
+| `npm run dev` | Gera os arquivos e inicia o modo de desenvolvimento |
+| `npm run build` | Sincroniza `frontend\` em `public\` e gera o bundle Blob |
+| `npm test` | Executa os testes usando bancos temporários |
+| `npm run migrate:products` | Migra produtos locais para o Neon configurado |
+
+## Documentação
+
+- [API](documentacao/api/api.md)
+- [Estrutura do projeto](documentacao/docs/estrutura.md)
+- [Pagamentos](documentacao/docs/pagamentos.md)
+- [Produção e deploy](documentacao/docs/producao.md)
