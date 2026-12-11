@@ -170,6 +170,21 @@ a:hover {
   line-height: 1.1;
 }
 
+.barra-relatorio {
+  height: 0.75rem;
+  min-width: 2px;
+  border-radius: 0.25rem;
+  background-color: var(--leo-ouro);
+}
+.rotulo-barra {
+  width: 4.5rem;
+  flex-shrink: 0;
+}
+.valor-barra {
+  width: 7rem;
+  flex-shrink: 0;
+}
+
 /* Texto da mensagem do cliente mantém as quebras de linha */
 .texto-mensagem {
   white-space: pre-wrap;

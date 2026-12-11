@@ -60,6 +60,8 @@ function iniciarEdicao(produto) {
   document.getElementById('prod-nome').value = produto.nome;
   document.getElementById('prod-preco').value = produto.preco;
   document.getElementById('prod-descricao').value = produto.descricao || '';
+  document.getElementById('prod-estoque').value = produto.estoque === null ? '' : produto.estoque;
+  document.getElementById('prod-categoria').value = produto.categoria || '';
   document.getElementById('prod-ativo').checked = produto.ativo;
   tituloForm.textContent = 'Editando: ' + produto.nome;
   atualizarGaleria();
@@ -82,8 +84,10 @@ function criarLinhaProduto(produto) {
   textos.appendChild(criarElemento('div', '', produto.nome));
   const imagens = contarMidias(produto, 'imagem');
   const temVideo = contarMidias(produto, 'video') > 0;
+  const estoque = produto.estoque === null ? 'sem controle de estoque' : 'estoque: ' + produto.estoque;
+  const categoria = produto.categoria ? ' \u00b7 ' + produto.categoria : '';
   textos.appendChild(
-    criarElemento('div', 'small text-muted', imagens + ' imagem(ns)' + (temVideo ? ' + vídeo' : ''))
+    criarElemento('div', 'small text-muted', imagens + ' imagem(ns)' + (temVideo ? ' + vídeo' : '') + ' \u00b7 ' + estoque + categoria)
   );
   bloco.appendChild(textos);
   celulaNome.appendChild(bloco);
@@ -132,6 +136,7 @@ function desenharTabela() {
 // Busca os produtos no servidor (rota do admin: traz também os ocultos)
 async function buscarProdutos() {
   listaProdutos = (await api('GET', '/produtos/admin')).produtos;
+  atualizarSugestoesDeCategoria();
   desenharTabela();
 }
 
@@ -148,6 +153,8 @@ async function alternarVisibilidade(produto) {
       nome: produto.nome,
       descricao: produto.descricao,
       preco: produto.preco,
+      estoque: produto.estoque,
+      categoria: produto.categoria,
       ativo: !produto.ativo,
     });
     mostrarAviso(produto.ativo ? 'Produto ocultado da loja' : 'Produto visível na loja', 'success');
@@ -200,6 +207,8 @@ formProduto.addEventListener('submit', async (evento) => {
       nome: document.getElementById('prod-nome').value,
       descricao: document.getElementById('prod-descricao').value,
       preco: Number(document.getElementById('prod-preco').value),
+      estoque: lerEstoqueDoFormulario(),
+      categoria: document.getElementById('prod-categoria').value.trim(),
       ativo: document.getElementById('prod-ativo').checked,
     };
 
@@ -235,6 +244,24 @@ formProduto.addEventListener('submit', async (evento) => {
     botaoSalvar.textContent = 'Salvar';
   }
 });
+
+// Estoque digitado no formulário: vazio = sem controle (nulo); senão, um número inteiro
+function lerEstoqueDoFormulario() {
+  const texto = document.getElementById('prod-estoque').value.trim();
+  return texto === '' ? null : Number(texto);
+}
+
+// Sugere, ao digitar a categoria, as categorias que já existem
+function atualizarSugestoesDeCategoria() {
+  const nomes = [...new Set(listaProdutos.map((p) => p.categoria).filter(Boolean))].sort();
+  document.getElementById('lista-categorias').replaceChildren(
+    ...nomes.map((nome) => {
+      const opcao = criarElemento('option');
+      opcao.value = nome;
+      return opcao;
+    })
+  );
+}
 
 document.getElementById('btn-novo-produto').addEventListener('click', novoProduto);
 document.getElementById('btn-cancelar').addEventListener('click', mostrarLista);

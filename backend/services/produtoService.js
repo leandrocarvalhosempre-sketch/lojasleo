@@ -19,6 +19,9 @@ function formatar(produto, midias = []) {
     nome: produto.nome,
     descricao: produto.descricao,
     preco: produto.preco_centavos / 100,
+    categoria: produto.categoria || '',
+    estoque: produto.estoque === null || produto.estoque === undefined ? null : Number(produto.estoque),
+    esgotado: produto.estoque !== null && produto.estoque !== undefined && Number(produto.estoque) <= 0,
     ativo: produto.ativo === 1,
     capa: capa ? capa.url : null,
     midias,
@@ -41,13 +44,21 @@ function prepararDados(dados) {
     nome: dados.nome.trim(),
     descricao: typeof dados.descricao === 'string' ? dados.descricao.trim() : null,
     precoCentavos: paraCentavos(dados.preco),
+    categoria: typeof dados.categoria === 'string' ? dados.categoria.trim() : '',
+    estoque: dados.estoque === null || dados.estoque === undefined || dados.estoque === ''
+      ? null
+      : Number(dados.estoque),
     ativo: dados.ativo !== false,
   };
 }
 
 // Lista para clientes (só ativos)
-async function listarPublicos() {
-  return formatarLista(await produtoModel.listarAtivos());
+async function listarPublicos(filtros) {
+  return formatarLista(await produtoModel.listarAtivos(filtros));
+}
+
+async function listarCategorias() {
+  return (await produtoModel.listarCategoriasAtivas()).map((linha) => linha.categoria);
 }
 
 // Lista para o admin (todos)
@@ -108,6 +119,7 @@ async function excluir(id) {
 
 module.exports = {
   listarPublicos,
+  listarCategorias,
   listarTodos,
   listarPorIds,
   obterPublico,

@@ -47,9 +47,19 @@
       <div class="col-md-7">
         <div class="card shadow">
           <div class="card-body">
-            <h2 class="h6 titulo-ouro mb-3">Entrega</h2>
+            <h2 class="h6 titulo-ouro mb-3">Recebimento do pedido</h2>
             <form id="form-pedido">
               <div class="row g-3">
+                <div class="col-12">
+                  <div class="form-check">
+                    <input class="form-check-input" type="radio" name="tipo-entrega" id="opcao-entrega" value="entrega" checked>
+                    <label class="form-check-label" for="opcao-entrega">Entrega no endereço</label>
+                  </div>
+                  <div id="opcao-retirada" class="form-check" hidden>
+                    <input class="form-check-input" type="radio" name="tipo-entrega" id="radio-retirada" value="retirada">
+                    <label class="form-check-label" for="radio-retirada">Retirar na loja</label>
+                  </div>
+                </div>
                 <div class="col-12">
                   <label class="form-label" for="e-nome">Quem vai receber</label>
                   <input class="form-control" type="text" id="e-nome" required maxlength="100" autocomplete="name">
@@ -58,17 +68,18 @@
                   <label class="form-label" for="e-telefone">Telefone com DDD</label>
                   <input class="form-control" type="tel" id="e-telefone" required placeholder="(11) 98888-7777" autocomplete="tel">
                 </div>
+                <div id="campos-endereco" class="row g-3 m-0 p-0">
                 <div class="col-md-6">
                   <label class="form-label" for="e-cep">CEP</label>
-                  <input class="form-control" type="text" id="e-cep" required placeholder="00000-000" inputmode="numeric" autocomplete="postal-code">
+                  <input class="form-control" type="text" id="e-cep" data-obrigatorio required placeholder="00000-000" inputmode="numeric" autocomplete="postal-code">
                 </div>
                 <div class="col-md-8">
                   <label class="form-label" for="e-logradouro">Rua / Avenida</label>
-                  <input class="form-control" type="text" id="e-logradouro" required maxlength="120" autocomplete="address-line1">
+                  <input class="form-control" type="text" id="e-logradouro" data-obrigatorio required maxlength="120" autocomplete="address-line1">
                 </div>
                 <div class="col-md-4">
                   <label class="form-label" for="e-numero">Número</label>
-                  <input class="form-control" type="text" id="e-numero" required maxlength="10">
+                  <input class="form-control" type="text" id="e-numero" data-obrigatorio required maxlength="10">
                 </div>
                 <div class="col-12">
                   <label class="form-label" for="e-complemento">Complemento (opcional)</label>
@@ -76,20 +87,22 @@
                 </div>
                 <div class="col-md-5">
                   <label class="form-label" for="e-bairro">Bairro</label>
-                  <input class="form-control" type="text" id="e-bairro" required maxlength="60">
+                  <input class="form-control" type="text" id="e-bairro" data-obrigatorio required maxlength="60">
                 </div>
                 <div class="col-md-5">
                   <label class="form-label" for="e-cidade">Cidade</label>
-                  <input class="form-control" type="text" id="e-cidade" required maxlength="60" autocomplete="address-level2">
+                  <input class="form-control" type="text" id="e-cidade" data-obrigatorio required maxlength="60" autocomplete="address-level2">
                 </div>
                 <div class="col-md-2">
                   <label class="form-label" for="e-uf">UF</label>
-                  <input class="form-control" type="text" id="e-uf" required maxlength="2" placeholder="SP" autocomplete="address-level1">
+                  <input class="form-control" type="text" id="e-uf" data-obrigatorio required maxlength="2" placeholder="SP" autocomplete="address-level1">
                 </div>
                 <div class="col-12">
                   <label class="form-label" for="e-observacoes">Observações (opcional)</label>
                   <textarea class="form-control" id="e-observacoes" rows="2" maxlength="500"></textarea>
                 </div>
+                </div>
+                <div id="info-retirada" class="col-12 small text-muted" hidden></div>
               </div>
               <button class="btn btn-primary w-100 mt-3" type="submit" id="btn-confirmar">Confirmar pedido</button>
             </form>

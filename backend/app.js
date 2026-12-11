@@ -5,10 +5,12 @@ const cors = require('cors');
 const { inicializar } = require('./services/startup');
 const rotas = require('./routes');
 const { rotaNaoEncontrada, tratarErros } = require('./middleware/tratamentoErros');
+const { seguranca } = require('./middleware/seguranca');
 
 const app = express();
 
 app.use(cors());
+app.use(seguranca);
 app.use(express.json());
 
 app.use(async (req, res, next) => {

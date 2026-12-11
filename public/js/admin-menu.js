@@ -9,6 +9,8 @@ const SECOES = {
   pedidos: carregarPedidos,
   mensagens: carregarMensagens,
   clientes: carregarClientes,
+  relatorios: carregarRelatorios,
+  config: carregarConfig,
 };
 
 const alertaGeral = document.getElementById('alerta');

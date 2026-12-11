@@ -44,3 +44,24 @@ async function apiEnviarArquivo(caminho, arquivo) {
   });
   return lerResposta(resposta);
 }
+
+async function apiBaixar(caminho, nomeArquivo) {
+  const cabecalhos = {};
+  const token = localStorage.getItem(CHAVE_TOKEN);
+  if (token) cabecalhos.Authorization = 'Bearer ' + token;
+
+  const resposta = await fetch('/api' + caminho, { headers: cabecalhos });
+  if (!resposta.ok) {
+    const dados = await resposta.json().catch(() => ({}));
+    throw new Error(dados.mensagem || 'Erro ao baixar o arquivo');
+  }
+
+  const url = URL.createObjectURL(await resposta.blob());
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = nomeArquivo;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

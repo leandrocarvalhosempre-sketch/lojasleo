@@ -24,12 +24,21 @@ function validarCadastro({ nome, email, senha }) {
 }
 
 // Valida os dados de um produto (o preço chega em reais, ex: 49.9)
-function validarProduto({ nome, preco }) {
+function validarProduto(dados = {}) {
+  const { nome, preco, estoque, categoria } = dados;
   if (typeof nome !== 'string' || nome.trim().length < 2) {
     return 'Informe o nome do produto (mínimo 2 letras)';
   }
   if (typeof preco !== 'number' || !Number.isFinite(preco) || preco < 0) {
     return 'Informe um preço válido (número igual ou maior que zero)';
+  }
+  if (estoque !== undefined && estoque !== null &&
+      (!Number.isInteger(estoque) || estoque < 0)) {
+    return 'O estoque deve ser um número inteiro igual ou maior que zero';
+  }
+  if (categoria !== undefined &&
+      (typeof categoria !== 'string' || categoria.length > 80)) {
+    return 'A categoria pode ter no máximo 80 caracteres';
   }
   return null;
 }

@@ -53,9 +53,13 @@ const comandos = [
     nome TEXT NOT NULL,
     descricao TEXT,
     preco_centavos INTEGER NOT NULL,
+    categoria TEXT,
+    estoque INTEGER,
     ativo INTEGER NOT NULL DEFAULT 1,
     criado_em TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
   )`,
+  `ALTER TABLE produtos ADD COLUMN IF NOT EXISTS categoria TEXT`,
+  `ALTER TABLE produtos ADD COLUMN IF NOT EXISTS estoque INTEGER`,
   `CREATE TABLE IF NOT EXISTS mensagens (
     id SERIAL PRIMARY KEY,
     usuario_id INTEGER REFERENCES usuarios(id),
@@ -94,6 +98,9 @@ const comandos = [
     usuario_id INTEGER NOT NULL REFERENCES usuarios(id),
     status TEXT NOT NULL DEFAULT 'aguardando_pagamento',
     total_centavos INTEGER NOT NULL,
+    subtotal_centavos INTEGER NOT NULL DEFAULT 0,
+    frete_centavos INTEGER NOT NULL DEFAULT 0,
+    tipo_entrega TEXT NOT NULL DEFAULT 'entrega',
     cliente_nome TEXT NOT NULL,
     cliente_email TEXT NOT NULL,
     entrega_nome TEXT NOT NULL,
@@ -111,6 +118,9 @@ const comandos = [
     criado_em TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     atualizado_em TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
   )`,
+  `ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS subtotal_centavos INTEGER NOT NULL DEFAULT 0`,
+  `ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS frete_centavos INTEGER NOT NULL DEFAULT 0`,
+  `ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS tipo_entrega TEXT NOT NULL DEFAULT 'entrega'`,
   `CREATE TABLE IF NOT EXISTS pedido_itens (
     id SERIAL PRIMARY KEY,
     pedido_id INTEGER NOT NULL REFERENCES pedidos(id) ON DELETE CASCADE,
@@ -118,6 +128,19 @@ const comandos = [
     nome_produto TEXT NOT NULL,
     preco_centavos INTEGER NOT NULL,
     quantidade INTEGER NOT NULL
+  )`,
+  `CREATE TABLE IF NOT EXISTS loja_configuracoes (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    whatsapp TEXT,
+    email_contato TEXT,
+    endereco TEXT,
+    horario TEXT,
+    aviso TEXT,
+    razao_social TEXT,
+    cnpj TEXT,
+    frete_fixo_centavos INTEGER NOT NULL DEFAULT 0,
+    frete_gratis_acima_centavos INTEGER,
+    aceita_retirada INTEGER NOT NULL DEFAULT 0
   )`,
 ];
 

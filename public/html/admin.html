@@ -39,6 +39,8 @@
             Mensagens <span id="badge-mensagens" class="badge text-bg-warning ms-1" hidden>0</span>
           </button>
           <button class="nav-link text-start" data-secao="clientes">Clientes</button>
+          <button class="nav-link text-start" data-secao="relatorios">Relatórios</button>
+          <button class="nav-link text-start" data-secao="config">Configurações</button>
         </div>
       </aside>
 
@@ -99,6 +101,15 @@
                     <div class="col-12">
                       <label class="form-label" for="prod-descricao">Descrição</label>
                       <textarea class="form-control" id="prod-descricao" rows="3"></textarea>
+                    </div>
+                    <div class="col-md-6">
+                      <label class="form-label" for="prod-categoria">Categoria (opcional)</label>
+                      <input class="form-control" type="text" id="prod-categoria" maxlength="80" list="lista-categorias">
+                      <datalist id="lista-categorias"></datalist>
+                    </div>
+                    <div class="col-md-6">
+                      <label class="form-label" for="prod-estoque">Estoque (vazio = sem controle)</label>
+                      <input class="form-control" type="number" id="prod-estoque" min="0" step="1">
                     </div>
                     <div class="col-12">
                       <label class="form-label" for="prod-imagens">Imagens (de 1 a 5 &middot; JPG, PNG ou WebP &middot; até 5 MB cada)</label>
@@ -164,6 +175,70 @@
             </div>
           </div>
         </section>
+
+        <!-- RELATÓRIOS -->
+        <section id="secao-relatorios" data-conteudo hidden>
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="h4 titulo-ouro mb-0">Relatórios de vendas</h2>
+            <select id="rel-dias" class="form-select w-auto" aria-label="Período do relatório">
+              <option value="7">Últimos 7 dias</option>
+              <option value="30" selected>Últimos 30 dias</option>
+              <option value="90">Últimos 90 dias</option>
+              <option value="365">Últimos 12 meses</option>
+            </select>
+          </div>
+          <p id="rel-titulo" class="small text-muted"></p>
+          <div id="rel-cartoes" class="row g-3 mb-4"></div>
+          <div class="card shadow mb-3">
+            <div class="card-body">
+              <h3 class="h6 titulo-ouro">Receita por período</h3>
+              <div id="rel-serie" class="d-grid gap-2"></div>
+            </div>
+          </div>
+          <div class="row g-3">
+            <div class="col-md-6">
+              <div class="card shadow h-100"><div class="card-body">
+                <h3 class="h6 titulo-ouro">Pedidos por status</h3>
+                <div id="rel-status"></div>
+              </div></div>
+            </div>
+            <div class="col-md-6">
+              <div class="card shadow h-100"><div class="card-body">
+                <h3 class="h6 titulo-ouro">Mais vendidos</h3>
+                <div id="rel-top"></div>
+              </div></div>
+            </div>
+          </div>
+          <div class="mt-3 d-flex gap-2">
+            <button id="btn-csv" class="btn btn-outline-primary" type="button">Baixar CSV</button>
+            <button id="btn-imprimir" class="btn btn-outline-secondary" type="button">Imprimir / PDF</button>
+          </div>
+        </section>
+
+        <!-- CONFIGURAÇÕES -->
+        <section id="secao-config" data-conteudo hidden>
+          <h2 class="h4 titulo-ouro mb-3">Configurações da loja</h2>
+          <div class="card shadow"><div class="card-body">
+            <form id="form-config">
+              <div class="row g-3">
+                <div class="col-md-6"><label class="form-label" for="cfg-whatsapp">WhatsApp</label><input id="cfg-whatsapp" class="form-control" type="tel"></div>
+                <div class="col-md-6"><label class="form-label" for="cfg-email_contato">E-mail de contato</label><input id="cfg-email_contato" class="form-control" type="email"></div>
+                <div class="col-md-8"><label class="form-label" for="cfg-endereco">Endereço da loja</label><input id="cfg-endereco" class="form-control" type="text"></div>
+                <div class="col-md-4"><label class="form-label" for="cfg-horario">Horário</label><input id="cfg-horario" class="form-control" type="text"></div>
+                <div class="col-12"><label class="form-label" for="cfg-aviso">Aviso na loja</label><textarea id="cfg-aviso" class="form-control" rows="2" maxlength="500"></textarea></div>
+                <div class="col-md-6"><label class="form-label" for="cfg-razao_social">Razão social</label><input id="cfg-razao_social" class="form-control" type="text"></div>
+                <div class="col-md-6"><label class="form-label" for="cfg-cnpj">CNPJ</label><input id="cfg-cnpj" class="form-control" type="text"></div>
+                <div class="col-md-6"><label class="form-label" for="cfg-frete_fixo">Frete fixo (R$)</label><input id="cfg-frete_fixo" class="form-control" type="number" min="0" step="0.01" required></div>
+                <div class="col-md-6"><label class="form-label" for="cfg-frete_gratis_acima">Frete grátis a partir de (R$, vazio = desativado)</label><input id="cfg-frete_gratis_acima" class="form-control" type="number" min="0" step="0.01"></div>
+                <div class="col-12"><div class="form-check">
+                  <input id="cfg-aceita_retirada" class="form-check-input" type="checkbox">
+                  <label class="form-check-label" for="cfg-aceita_retirada">Aceitar retirada na loja</label>
+                </div></div>
+              </div>
+              <button class="btn btn-primary mt-3" type="submit">Salvar configurações</button>
+            </form>
+          </div></div>
+        </section>
       </main>
     </div>
   </div>
@@ -179,6 +254,8 @@
   <script src="/js/blob-upload.js"></script>
   <script src="/js/admin-midias.js"></script>
   <script src="/js/admin-produtos.js"></script>
+  <script src="/js/admin-config.js"></script>
+  <script src="/js/admin-relatorios.js"></script>
   <script src="/js/conversa.js"></script>
   <script src="/js/admin-mensagens.js"></script>
   <script src="/js/admin-pedidos.js"></script>

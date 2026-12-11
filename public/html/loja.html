@@ -62,6 +62,26 @@
 
   <main class="container py-4">
     <h2 class="h4 mb-4 titulo-ouro">Produtos</h2>
+    <div id="aviso-loja" class="alert alert-info" hidden></div>
+    <div class="row g-2 mb-3">
+      <div class="col-md-6">
+        <label class="visually-hidden" for="busca">Buscar produto</label>
+        <input id="busca" class="form-control" type="search" placeholder="Buscar produto...">
+      </div>
+      <div class="col-md-3">
+        <label class="visually-hidden" for="filtro-categoria">Filtrar por categoria</label>
+        <select id="filtro-categoria" class="form-select"><option value="">Todas as categorias</option></select>
+      </div>
+      <div class="col-md-3">
+        <label class="visually-hidden" for="ordem">Ordenar produtos</label>
+        <select id="ordem" class="form-select">
+          <option value="recentes">Mais recentes</option>
+          <option value="menor">Menor preço</option>
+          <option value="maior">Maior preço</option>
+          <option value="nome">Nome</option>
+        </select>
+      </div>
+    </div>
     <p id="aviso" class="text-muted">Carregando produtos...</p>
     <div id="lista-produtos" class="row g-4"></div>
   </main>

@@ -3,17 +3,33 @@ const db = require('../database/database');
 
 // Cria um produto e devolve o id. Por padrão nasce OCULTO (ativo = 0),
 // porque só pode ficar visível depois de ter pelo menos 1 imagem.
-async function criar({ nome, descricao, precoCentavos, ativo = false }) {
+async function criar({ nome, descricao, precoCentavos, categoria, estoque, ativo = false }) {
   const resultado = await db.executar(
-    'INSERT INTO produtos (nome, descricao, preco_centavos, ativo) VALUES (?, ?, ?, ?)',
-    [nome, descricao || null, precoCentavos, ativo ? 1 : 0]
+    'INSERT INTO produtos (nome, descricao, preco_centavos, categoria, estoque, ativo) VALUES (?, ?, ?, ?, ?, ?)',
+    [nome, descricao || null, precoCentavos, categoria || null, estoque, ativo ? 1 : 0]
   );
   return resultado.id;
 }
 
 // Lista só os produtos ativos (o que o cliente vê na loja)
-function listarAtivos() {
-  return db.buscarTodos('SELECT * FROM produtos WHERE ativo = 1 ORDER BY id DESC');
+function listarAtivos({ busca = '', categoria = '' } = {}) {
+  const filtros = ['ativo = 1'];
+  const parametros = [];
+  if (busca) {
+    filtros.push('(LOWER(nome) LIKE ? OR LOWER(COALESCE(descricao, \'\')) LIKE ?)');
+    parametros.push(`%${busca.toLowerCase()}%`, `%${busca.toLowerCase()}%`);
+  }
+  if (categoria) {
+    filtros.push('categoria = ?');
+    parametros.push(categoria);
+  }
+  return db.buscarTodos(`SELECT * FROM produtos WHERE ${filtros.join(' AND ')} ORDER BY id DESC`, parametros);
+}
+
+function listarCategoriasAtivas() {
+  return db.buscarTodos(
+    "SELECT DISTINCT categoria FROM produtos WHERE ativo = 1 AND categoria IS NOT NULL AND TRIM(categoria) <> '' ORDER BY categoria"
+  );
 }
 
 // Busca vários produtos ativos de uma vez, pelos ids (usado pelo carrinho)
@@ -37,12 +53,12 @@ function buscarPorId(id) {
 }
 
 // Atualiza um produto; devolve true se encontrou e alterou
-async function atualizar(id, { nome, descricao, precoCentavos, ativo }) {
+async function atualizar(id, { nome, descricao, precoCentavos, categoria, estoque, ativo }) {
   const resultado = await db.executar(
     `UPDATE produtos
-     SET nome = ?, descricao = ?, preco_centavos = ?, ativo = ?
+     SET nome = ?, descricao = ?, preco_centavos = ?, categoria = ?, estoque = ?, ativo = ?
      WHERE id = ?`,
-    [nome, descricao || null, precoCentavos, ativo ? 1 : 0, id]
+    [nome, descricao || null, precoCentavos, categoria || null, estoque, ativo ? 1 : 0, id]
   );
   return resultado.alteracoes > 0;
 }
@@ -64,6 +80,7 @@ async function contar() {
 module.exports = {
   criar,
   listarAtivos,
+  listarCategoriasAtivas,
   listarAtivosPorIds,
   listarTodos,
   buscarPorId,

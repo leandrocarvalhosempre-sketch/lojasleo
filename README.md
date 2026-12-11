@@ -44,6 +44,17 @@ Express como Function.
 4. A aplicação cria o schema e a conta administradora na inicialização. O
    banco local continua independente.
 
+   O painel permite administrar produtos, categorias e estoque, acompanhar
+   pedidos, configurar frete/retirada e consultar relatórios de vendas. O estoque
+   é reservado quando o pedido é criado e devolvido se ele for cancelado. Os
+   relatórios e as configurações de administração exigem uma conta admin.
+
+   As alterações do schema adicionam as colunas necessárias ao banco existente
+   durante a inicialização. Configure as opções de contato e entrega na seção
+   **Configurações** do painel depois do primeiro login. Na Vercel, os logs da API
+   ficam no Runtime Logs; o arquivo `backend\logs\app.log` é usado somente no
+   desenvolvimento local.
+
 O deploy é feito a partir da raiz do repositório. O comando de build copia
 `frontend\` para `public\` e gera o bundle do upload direto ao Blob. A Vercel
 serve os arquivos estáticos pelo CDN e executa o Express como Function.

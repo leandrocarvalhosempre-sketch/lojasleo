@@ -10,6 +10,7 @@ const router = express.Router();
 
 // Públicas: qualquer visitante vê os produtos ativos
 router.get('/', produtoController.listarPublicos);
+router.get('/categorias', produtoController.listarCategorias);
 
 // Carrinho: o navegador manda os ids e recebe os dados atuais (precisa vir antes de "/:id")
 router.post('/carrinho', produtoController.listarPorIds);

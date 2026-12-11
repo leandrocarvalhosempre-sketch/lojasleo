@@ -2,11 +2,13 @@
 const ErroHttp = require('../utils/erroHttp');
 const {
   validarEntrega,
+  validarContatoRetirada,
   validarObservacoes,
   normalizarItens,
 } = require('../utils/validacaoPedido');
 const pedidoModel = require('../models/pedidoModel');
 const produtoModel = require('../models/produtoModel');
+const lojaService = require('./lojaService');
 
 // Para quais status cada pedido pode ir (o admin segue este caminho)
 const TRANSICOES = {
@@ -23,6 +25,9 @@ function formatar(p, itens) {
     id: p.id,
     status: p.status,
     total: p.total_centavos / 100,
+    subtotal: Number(p.subtotal_centavos || 0) / 100,
+    frete: Number(p.frete_centavos || 0) / 100,
+    tipo_entrega: p.tipo_entrega || 'entrega',
     cliente: { nome: p.cliente_nome, email: p.cliente_email },
     entrega: {
       nome: p.entrega_nome,
@@ -64,20 +69,33 @@ async function comItens(pedidos) {
 async function criar(usuario, dados) {
   const itens = normalizarItens(dados.itens);
   if (itens.erro) throw new ErroHttp(400, itens.erro);
-  const entrega = validarEntrega(dados.entrega);
+  const tipoEntrega = dados.tipoEntrega || 'entrega';
+  if (!['entrega', 'retirada'].includes(tipoEntrega)) {
+    throw new ErroHttp(400, 'Tipo de entrega inválido');
+  }
+  const configuracoesLoja = await lojaService.obter();
+  if (tipoEntrega === 'retirada' && !configuracoesLoja.aceita_retirada) {
+    throw new ErroHttp(400, 'A loja não está aceitando retirada no momento');
+  }
+  const entrega =
+    tipoEntrega === 'retirada'
+      ? validarContatoRetirada(dados.entrega)
+      : validarEntrega(dados.entrega);
   if (entrega.erro) throw new ErroHttp(400, entrega.erro);
   const observacoes = validarObservacoes(dados.observacoes);
   if (observacoes.erro) throw new ErroHttp(400, observacoes.erro);
 
-  // Confere cada produto (precisa existir e estar visível na loja) e soma o total
-  let totalCentavos = 0;
+  let subtotalCentavos = 0;
   const linhas = [];
   for (const { produtoId, quantidade } of itens.itens) {
     const produto = await produtoModel.buscarPorId(produtoId);
     if (!produto || produto.ativo !== 1) {
       throw new ErroHttp(400, 'Um dos produtos do carrinho não está mais disponível. Atualize o carrinho.');
     }
-    totalCentavos += produto.preco_centavos * quantidade;
+    if (produto.estoque !== null && produto.estoque !== undefined && produto.estoque < quantidade) {
+      throw new ErroHttp(400, `Estoque insuficiente para "${produto.nome}". Atualize o carrinho.`);
+    }
+    subtotalCentavos += produto.preco_centavos * quantidade;
     linhas.push({
       produtoId,
       nomeProduto: produto.nome,
@@ -86,24 +104,41 @@ async function criar(usuario, dados) {
     });
   }
 
-  const pedidoId = await pedidoModel.criar({
-    usuarioId: usuario.id,
-    totalCentavos,
-    clienteNome: usuario.nome,
-    clienteEmail: usuario.email,
-    entrega: entrega.dados,
-    observacoes: observacoes.dados,
-  });
-
-  // Sem transações no banco por enquanto: se um item falhar, desfazemos o pedido inteiro
+  const freteCentavos =
+    tipoEntrega === 'retirada' ||
+    (configuracoesLoja.frete_gratis_acima !== null &&
+      subtotalCentavos >= Math.round(configuracoesLoja.frete_gratis_acima * 100))
+      ? 0
+      : Math.round(configuracoesLoja.frete_fixo * 100);
+  const reservados = [];
+  let pedidoId;
   try {
+    for (const linha of linhas) {
+      if (!(await pedidoModel.ajustarEstoque(linha.produtoId, linha.quantidade))) {
+        throw new ErroHttp(400, `Estoque insuficiente para "${linha.nomeProduto}". Atualize o carrinho.`);
+      }
+      reservados.push(linha);
+    }
+    pedidoId = await pedidoModel.criar({
+      usuarioId: usuario.id,
+      totalCentavos: subtotalCentavos + freteCentavos,
+      subtotalCentavos,
+      freteCentavos,
+      tipoEntrega,
+      clienteNome: usuario.nome,
+      clienteEmail: usuario.email,
+      entrega: entrega.dados,
+      observacoes: observacoes.dados,
+    });
     for (const linha of linhas) await pedidoModel.adicionarItem({ pedidoId, ...linha });
+    return (await comItens([await pedidoModel.buscarPorId(pedidoId)]))[0];
   } catch (erro) {
-    await pedidoModel.excluir(pedidoId);
+    if (pedidoId) await pedidoModel.excluir(pedidoId);
+    for (const linha of reservados) {
+      await pedidoModel.restaurarEstoque(linha.produtoId, linha.quantidade);
+    }
     throw erro;
   }
-
-  return (await comItens([await pedidoModel.buscarPorId(pedidoId)]))[0];
 }
 
 // ---------- Cliente ----------
@@ -121,10 +156,20 @@ async function cancelarDoCliente(usuarioId, pedidoId) {
   if (pedido.status !== 'aguardando_pagamento') {
     throw new ErroHttp(400, 'Este pedido já foi pago ou está em andamento. Fale conosco para cancelar.');
   }
-  await pedidoModel.atualizarStatus(pedidoId, {
+  const atualizado = await pedidoModel.atualizarStatus(pedidoId, {
     status: 'cancelado',
     codigoRastreio: pedido.codigo_rastreio,
+    statusAnterior: pedido.status,
   });
+  if (!atualizado) {
+    throw new ErroHttp(409, 'O pedido foi atualizado por outra operação. Atualize seus pedidos.');
+  }
+  const itens = await pedidoModel.listarItensPorPedidos([pedidoId]);
+  for (const item of itens) {
+    if (item.produto_id !== null) {
+      await pedidoModel.restaurarEstoque(item.produto_id, item.quantidade);
+    }
+  }
 }
 
 // ---------- Admin ----------
@@ -151,11 +196,23 @@ async function mudarStatus(pedidoId, { status, codigoRastreio }) {
     rastreio = codigoRastreio.trim().slice(0, 60);
   }
 
-  await pedidoModel.atualizarStatus(pedidoId, {
+  const atualizado = await pedidoModel.atualizarStatus(pedidoId, {
     status,
     codigoRastreio: rastreio,
     marcarPago: status === 'pago',
+    statusAnterior: pedido.status,
   });
+  if (!atualizado) {
+    throw new ErroHttp(409, 'O pedido foi atualizado por outra operação. Recarregue a lista e tente novamente.');
+  }
+  if (status === 'cancelado') {
+    const itens = await pedidoModel.listarItensPorPedidos([pedidoId]);
+    for (const item of itens) {
+      if (item.produto_id !== null) {
+        await pedidoModel.restaurarEstoque(item.produto_id, item.quantidade);
+      }
+    }
+  }
 }
 
 // Números para o painel: pedidos que pedem uma ação do admin

@@ -2,6 +2,22 @@
 
 // Formata número como moeda brasileira: 49.9 -> R$ 49,90
 const moeda = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+let infoLojaCarregada;
+
+async function obterInfoLoja() {
+  if (!infoLojaCarregada) {
+    infoLojaCarregada = api('GET', '/loja').then(({ loja }) => loja).catch((erro) => {
+      infoLojaCarregada = null;
+      throw erro;
+    });
+  }
+  return infoLojaCarregada;
+}
+
+function numeroWhatsapp(valor) {
+  const numero = String(valor || '').replace(/\D/g, '');
+  return numero.length === 10 || numero.length === 11 ? '55' + numero : numero;
+}
 
 // Formata a data que vem do banco (ex: "2026-12-05 14:30:00", horário UTC)
 function formatarData(texto) {

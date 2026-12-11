@@ -60,6 +60,29 @@ function validarEntrega(entrega) {
   return { dados: { nome, telefone, cep, logradouro, numero, complemento, bairro, cidade, uf } };
 }
 
+function validarContatoRetirada(entrega) {
+  if (!entrega || typeof entrega !== 'object') return { erro: 'Informe os dados para contato' };
+  const nome = textoEntre(entrega.nome, 2, 100);
+  if (!nome) return { erro: 'Informe o nome de quem vai retirar' };
+  const telefone = somenteDigitos(entrega.telefone);
+  if (telefone.length < 10 || telefone.length > 11) {
+    return { erro: 'Informe um telefone com DDD (10 ou 11 números)' };
+  }
+  return {
+    dados: {
+      nome,
+      telefone,
+      cep: '',
+      logradouro: '',
+      numero: '',
+      complemento: '',
+      bairro: '',
+      cidade: '',
+      uf: '',
+    },
+  };
+}
+
 // Confere as observações (opcionais). Devolve texto limpo ou null.
 function validarObservacoes(observacoes) {
   if (observacoes === undefined || observacoes === null || observacoes === '') return { dados: null };
@@ -98,4 +121,9 @@ function normalizarItens(itens) {
   };
 }
 
-module.exports = { validarEntrega, validarObservacoes, normalizarItens };
+module.exports = {
+  validarEntrega,
+  validarContatoRetirada,
+  validarObservacoes,
+  normalizarItens,
+};

@@ -13,7 +13,17 @@ function lerId(valor) {
 // GET /api/produtos (público): produtos ativos para a loja
 async function listarPublicos(req, res, next) {
   try {
-    res.json({ sucesso: true, produtos: await produtoService.listarPublicos() });
+    const busca = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : '';
+    const categoria = typeof req.query.categoria === 'string' ? req.query.categoria.trim().slice(0, 80) : '';
+    res.json({ sucesso: true, produtos: await produtoService.listarPublicos({ busca, categoria }) });
+  } catch (erro) {
+    next(erro);
+  }
+}
+
+async function listarCategorias(req, res, next) {
+  try {
+    res.json({ sucesso: true, categorias: await produtoService.listarCategorias() });
   } catch (erro) {
     next(erro);
   }
@@ -124,6 +134,7 @@ async function removerMidia(req, res, next) {
 
 module.exports = {
   listarPublicos,
+  listarCategorias,
   listarPorIds,
   obterPublico,
   listarTodos,

@@ -38,15 +38,20 @@
 
       <!-- Informações -->
       <div class="col-md-5">
+        <div id="categoria" class="small text-muted mb-1"></div>
         <h1 id="nome" class="h3 titulo-ouro"></h1>
         <div id="preco" class="produto-preco fs-3 mb-3"></div>
         <p id="descricao" class="texto-mensagem"></p>
+        <div id="estoque-info" class="small mb-3"></div>
         <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
           <input id="quantidade" class="form-control campo-quantidade" type="number" min="1" max="20" value="1" aria-label="Quantidade">
           <button id="btn-adicionar" class="btn btn-primary" type="button">Adicionar ao carrinho</button>
           <a class="btn btn-outline-primary" href="/html/carrinho.html">Ver carrinho</a>
         </div>
-        <a class="small" href="/html/contato.html">Tem dúvidas? Fale conosco</a>
+        <div class="d-flex flex-wrap align-items-center gap-3">
+          <a class="small" href="/html/contato.html">Tem dúvidas? Fale conosco</a>
+          <a id="link-whatsapp" class="btn btn-sm btn-outline-primary" href="#" target="_blank" rel="noopener" hidden>Chamar no WhatsApp</a>
+        </div>
       </div>
     </div>
   </main>

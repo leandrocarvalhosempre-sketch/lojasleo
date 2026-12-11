@@ -95,10 +95,14 @@ async function criarTabelas() {
       nome TEXT NOT NULL,
       descricao TEXT,
       preco_centavos INTEGER NOT NULL,
+      categoria TEXT,
+      estoque INTEGER,
       ativo INTEGER NOT NULL DEFAULT 1,
       criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     )
   `);
+  await adicionarColuna('produtos', 'categoria TEXT');
+  await adicionarColuna('produtos', 'estoque INTEGER');
   // Mensagens enviadas pelos clientes no "Fale conosco"
   await db.executar(`
     CREATE TABLE IF NOT EXISTS mensagens (
@@ -158,6 +162,9 @@ async function criarTabelas() {
       usuario_id INTEGER NOT NULL,
       status TEXT NOT NULL DEFAULT 'aguardando_pagamento',
       total_centavos INTEGER NOT NULL,
+      subtotal_centavos INTEGER NOT NULL DEFAULT 0,
+      frete_centavos INTEGER NOT NULL DEFAULT 0,
+      tipo_entrega TEXT NOT NULL DEFAULT 'entrega',
       cliente_nome TEXT NOT NULL,
       cliente_email TEXT NOT NULL,
       entrega_nome TEXT NOT NULL,
@@ -177,6 +184,9 @@ async function criarTabelas() {
       FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
     )
   `);
+  await adicionarColuna('pedidos', 'subtotal_centavos INTEGER NOT NULL DEFAULT 0');
+  await adicionarColuna('pedidos', 'frete_centavos INTEGER NOT NULL DEFAULT 0');
+  await adicionarColuna("pedidos", "tipo_entrega TEXT NOT NULL DEFAULT 'entrega'");
 
   // Itens de cada pedido. Guardam uma CÓPIA do nome e do preço na hora da compra:
   // se o produto mudar de preço ou for excluído, o pedido antigo continua igual.
@@ -190,6 +200,22 @@ async function criarTabelas() {
       quantidade INTEGER NOT NULL,
       FOREIGN KEY (pedido_id) REFERENCES pedidos(id) ON DELETE CASCADE,
       FOREIGN KEY (produto_id) REFERENCES produtos(id) ON DELETE SET NULL
+    )
+  `);
+
+  await db.executar(`
+    CREATE TABLE IF NOT EXISTS loja_configuracoes (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      whatsapp TEXT,
+      email_contato TEXT,
+      endereco TEXT,
+      horario TEXT,
+      aviso TEXT,
+      razao_social TEXT,
+      cnpj TEXT,
+      frete_fixo_centavos INTEGER NOT NULL DEFAULT 0,
+      frete_gratis_acima_centavos INTEGER,
+      aceita_retirada INTEGER NOT NULL DEFAULT 0
     )
   `);
 }

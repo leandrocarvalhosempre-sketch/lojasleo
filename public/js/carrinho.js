@@ -79,4 +79,20 @@ function confirmarAdicao(botao) {
   }, 1200);
 }
 
+// Frete estimado (em reais): grátis acima de certo valor; senão o valor fixo da loja.
+// "loja" vem de obterInfoLoja(). O servidor recalcula tudo na hora do pedido.
+function calcularFrete(subtotal, loja) {
+  if (!loja) return 0;
+  if (
+    loja.frete_gratis_acima !== null &&
+    Math.round(subtotal * 100) >= Math.round(loja.frete_gratis_acima * 100)
+  ) return 0;
+  return loja.frete_fixo;
+}
+
+// Texto do frete para mostrar na tela
+function textoFrete(frete) {
+  return frete === 0 ? 'Grátis' : moeda.format(frete);
+}
+
 document.addEventListener('DOMContentLoaded', atualizarSeloCarrinho);

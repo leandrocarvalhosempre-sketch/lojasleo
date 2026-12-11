@@ -6,18 +6,36 @@ async function criar(dados) {
   const e = dados.entrega;
   const resultado = await db.executar(
     `INSERT INTO pedidos
-      (usuario_id, status, total_centavos, cliente_nome, cliente_email,
+      (usuario_id, status, total_centavos, subtotal_centavos, frete_centavos, tipo_entrega, cliente_nome, cliente_email,
        entrega_nome, entrega_telefone, entrega_cep, entrega_logradouro, entrega_numero,
        entrega_complemento, entrega_bairro, entrega_cidade, entrega_uf, observacoes)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
-      dados.usuarioId, 'aguardando_pagamento', dados.totalCentavos,
+      dados.usuarioId, 'aguardando_pagamento', dados.totalCentavos, dados.subtotalCentavos,
+      dados.freteCentavos, dados.tipoEntrega,
       dados.clienteNome, dados.clienteEmail,
       e.nome, e.telefone, e.cep, e.logradouro, e.numero,
       e.complemento || null, e.bairro, e.cidade, e.uf, dados.observacoes || null,
     ]
   );
   return resultado.id;
+}
+
+async function ajustarEstoque(produtoId, quantidade) {
+  const resultado = await db.executar(
+    `UPDATE produtos
+     SET estoque = CASE WHEN estoque IS NULL THEN NULL ELSE estoque - ? END
+     WHERE id = ? AND (estoque IS NULL OR estoque >= ?)`,
+    [quantidade, produtoId, quantidade]
+  );
+  return resultado.alteracoes > 0;
+}
+
+async function restaurarEstoque(produtoId, quantidade) {
+  await db.executar(
+    'UPDATE produtos SET estoque = estoque + ? WHERE id = ? AND estoque IS NOT NULL',
+    [quantidade, produtoId]
+  );
 }
 
 // Adiciona um item ao pedido (com cópia do nome e do preço da hora da compra)
@@ -55,13 +73,13 @@ function buscarPorId(id) {
 }
 
 // Muda o status. Se "marcarPago" for true, grava também a data do pagamento.
-async function atualizarStatus(id, { status, codigoRastreio, marcarPago }) {
+async function atualizarStatus(id, { status, codigoRastreio, marcarPago, statusAnterior }) {
   const pagoEm = marcarPago ? ', pago_em = CURRENT_TIMESTAMP' : '';
   const resultado = await db.executar(
     `UPDATE pedidos
      SET status = ?, codigo_rastreio = ?${pagoEm}, atualizado_em = CURRENT_TIMESTAMP
-     WHERE id = ?`,
-    [status, codigoRastreio || null, id]
+     WHERE id = ? AND status = ?`,
+    [status, codigoRastreio || null, id, statusAnterior]
   );
   return resultado.alteracoes > 0;
 }
@@ -81,6 +99,8 @@ async function contarPorStatus() {
 
 module.exports = {
   criar,
+  ajustarEstoque,
+  restaurarEstoque,
   adicionarItem,
   listarItensPorPedidos,
   listarPorUsuario,
