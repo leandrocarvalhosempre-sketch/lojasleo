@@ -3,9 +3,9 @@
 // sites, páginas dentro de iframes de terceiros, adivinhação de tipo de arquivo...).
 const config = require('../config');
 
-// Política de conteúdo: o site só carrega scripts, estilos e arquivos dele mesmo,
-// além do Bootstrap (cdn.jsdelivr.net). Se algum dia o site usar outro serviço
-// externo (ex: Google Fonts), ele precisa ser liberado aqui.
+// Bootstrap usa cdn.jsdelivr.net; imagens e uploads de produtos usam Vercel Blob.
+// Mantenha esta política alinhada aos headers em vercel.json, que cobrem arquivos
+// estáticos servidos diretamente pelo CDN.
 const POLITICA_CONTEUDO = [
   "default-src 'self'",
   "script-src 'self' https://cdn.jsdelivr.net",
