@@ -78,9 +78,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     botao.addEventListener('click', () => irPara(botao.dataset.secao));
   });
 
-  window.addEventListener('hashchange', () => {
-    irPara(window.location.hash.slice(1) || 'resumo');
-  });
+  // Links como admin.html#pedidos (ex: os que vão nos e-mails de aviso) também funcionam
+  // com o painel já aberto e com os botões voltar/avançar do navegador
+  window.addEventListener('hashchange', () => irPara(window.location.hash.slice(1) || 'resumo'));
 
   atualizarBadge();
   irPara(window.location.hash.slice(1) || 'resumo');

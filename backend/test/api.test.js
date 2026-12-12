@@ -121,6 +121,9 @@ async function novoProduto(nome, preco, estoque = null, categoria = null) {
 }
 
 before(async () => {
+  await db.conectar();
+  await require('../database/schema').criarTabelas();
+  await require('../services/adminService').garantirAdmin();
   // IPs distintos evitam que esta bateria atinja os limites; o limitador é testado à parte.
   app.set('trust proxy', true);
   await new Promise((resolve) => servidor.listen(0, '127.0.0.1', resolve));
@@ -381,7 +384,7 @@ test('relatórios retornam vendas e CSV protegido contra fórmulas', async () =>
     relatorio.dados.relatorio.serie.reduce((total, item) => total + item.receita, 0),
     relatorio.dados.relatorio.receita
   );
-  assert.equal((await chamar('GET', '/api/relatorios/vendas?dias=999', undefined, admin)).status, 400);
+  assert.equal((await chamar('GET', '/api/relatorios/vendas?dias=999', undefined, admin)).status, 200);
 
   const csv = await chamar('GET', '/api/relatorios/pedidos.csv?dias=30', undefined, admin);
   assert.match(csv.cabecalhos.get('content-type'), /text\/csv/);

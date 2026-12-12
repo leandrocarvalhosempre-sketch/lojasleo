@@ -1,6 +1,6 @@
 // Envio de e-mails. É o ÚNICO arquivo que fala com o servidor de e-mail (SMTP).
 // Sem SMTP configurado no .env, nada é enviado: em desenvolvimento o e-mail
-// aparece no terminal e em logs/app.log local, assim dá para testar o link.
+// aparece no terminal (e no logs/app.log), assim dá para testar o link.
 const config = require('../config');
 const configEmail = require('../config/email');
 const logger = require('../utils/logger');
@@ -16,7 +16,11 @@ function obterTransporte() {
       host: configEmail.host,
       port: configEmail.porta,
       secure: configEmail.porta === 465, // 465 usa SSL direto; 587 usa STARTTLS
+      requireTLS: configEmail.porta !== 465,
       auth: { user: configEmail.usuario, pass: configEmail.senha },
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 20000,
     });
   }
   return transporte;
@@ -37,39 +41,77 @@ async function enviar({ para, assunto, texto, html }) {
     if (config.ambiente === 'desenvolvimento') {
       logger.info(`[E-MAIL SIMULADO] Para: ${para} | Assunto: ${assunto}\n${texto}`);
     } else {
-      // Em produção não gravamos o conteúdo (tem links secretos)
-      logger.erro(`SMTP não configurado: e-mail para ${para} não foi enviado.`);
+      // Em produção não gravamos o conteúdo (pode ter links secretos)
+      logger.erro('SMTP incompleto: defina SMTP_HOST, SMTP_USUARIO e SMTP_SENHA.');
     }
     return { enviado: false };
   }
 
-  await obterTransporte().sendMail({
+  const resultado = await obterTransporte().sendMail({
     from: configEmail.remetente,
     to: para,
     subject: assunto,
     text: texto,
     html,
   });
+  if (!resultado.accepted || resultado.accepted.length === 0) {
+    throw new Error('O servidor SMTP não aceitou o destinatário.');
+  }
   return { enviado: true };
+}
+
+// Monta o texto e o HTML de um aviso padrão: saudação, parágrafos e um botão opcional
+function montarConteudo({ nome, linhas, botao }) {
+  const texto =
+    `Olá, ${nome}!\n\n${linhas.join('\n\n')}` +
+    (botao ? `\n\n${botao.texto}: ${botao.link}` : '') +
+    '\n\n— LojasLeo';
+
+  const html =
+    `<p>Olá, ${escaparHtml(nome)}!</p>` +
+    linhas.map((linha) => `<p>${escaparHtml(linha)}</p>`).join('') +
+    (botao
+      ? `<p><a href="${escaparHtml(botao.link)}" style="background:#e8b923;color:#000;padding:10px 18px;` +
+        `border-radius:6px;text-decoration:none;font-weight:bold">${escaparHtml(botao.texto)}</a></p>` +
+        `<p>Se o botão não funcionar, copie este endereço no navegador:<br>${escaparHtml(botao.link)}</p>`
+      : '') +
+    '<p>— LojasLeo</p>';
+
+  return { texto, html };
+}
+
+// Envia um aviso padrão (usado por todas as mensagens automáticas da loja)
+function enviarAviso({ para, assunto, nome, linhas, botao }) {
+  const { texto, html } = montarConteudo({ nome, linhas, botao });
+  return enviar({ para, assunto, texto, html });
 }
 
 // E-mail "confirme seu cadastro" com o link
 function enviarVerificacao({ nome, email, link }) {
-  const horas = config.verificacaoHoras;
-  const texto =
-    `Olá, ${nome}!\n\n` +
-    `Para ativar sua conta na LojasLeo, abra o link abaixo (vale por ${horas} horas):\n${link}\n\n` +
-    `Se você não criou essa conta, ignore este e-mail.`;
-
-  const html =
-    `<p>Olá, ${escaparHtml(nome)}!</p>` +
-    `<p>Para ativar sua conta na LojasLeo, clique no botão abaixo (vale por ${horas} horas):</p>` +
-    `<p><a href="${escaparHtml(link)}" style="background:#e8b923;color:#000;padding:10px 18px;` +
-    `border-radius:6px;text-decoration:none;font-weight:bold">Confirmar meu e-mail</a></p>` +
-    `<p>Se o botão não funcionar, copie este endereço no navegador:<br>${escaparHtml(link)}</p>` +
-    `<p>Se você não criou essa conta, ignore este e-mail.</p>`;
-
-  return enviar({ para: email, assunto: 'Confirme seu e-mail - LojasLeo', texto, html });
+  return enviarAviso({
+    para: email,
+    assunto: 'Confirme seu e-mail - LojasLeo',
+    nome,
+    linhas: [
+      `Para ativar sua conta na LojasLeo, use o botão abaixo (o link vale por ${config.verificacaoHoras} horas).`,
+      'Se você não criou essa conta, ignore este e-mail.',
+    ],
+    botao: { texto: 'Confirmar meu e-mail', link },
+  });
 }
 
-module.exports = { enviar, enviarVerificacao };
+// E-mail "redefinir senha" com o link
+function enviarRecuperacao({ nome, email, link }) {
+  return enviarAviso({
+    para: email,
+    assunto: 'Redefinir sua senha - LojasLeo',
+    nome,
+    linhas: [
+      `Recebemos um pedido para redefinir a senha da sua conta. Use o botão abaixo (o link vale por ${config.recuperacaoMinutos} minutos).`,
+      'Se não foi você, ignore este e-mail: sua senha continua a mesma.',
+    ],
+    botao: { texto: 'Criar nova senha', link },
+  });
+}
+
+module.exports = { enviar, enviarAviso, enviarVerificacao, enviarRecuperacao };

@@ -14,31 +14,45 @@ function validarSenha(senha) {
   return null;
 }
 
-// Valida os dados do cadastro
-function validarCadastro({ nome, email, senha }) {
-  if (typeof nome !== 'string' || nome.trim().length < 2) {
+// Nome da pessoa: de 2 a 100 caracteres
+function validarNome(nome) {
+  if (typeof nome !== 'string' || nome.trim().length < 2 || nome.trim().length > 100) {
     return 'Informe um nome com pelo menos 2 letras';
   }
+  return null;
+}
+
+// Valida os dados do cadastro (inclui o aceite dos termos)
+function validarCadastro({ nome, email, senha, aceitoTermos }) {
+  const erroNome = validarNome(nome);
+  if (erroNome) return erroNome;
   if (!emailValido(email)) return 'Informe um e-mail válido';
-  return validarSenha(senha);
+  const erroSenha = validarSenha(senha);
+  if (erroSenha) return erroSenha;
+  if (aceitoTermos !== true) {
+    return 'É preciso aceitar os Termos de Uso e a Política de Privacidade';
+  }
+  return null;
 }
 
 // Valida os dados de um produto (o preço chega em reais, ex: 49.9)
-function validarProduto(dados = {}) {
-  const { nome, preco, estoque, categoria } = dados;
+function validarProduto({ nome, preco, estoque, categoria }) {
   if (typeof nome !== 'string' || nome.trim().length < 2) {
     return 'Informe o nome do produto (mínimo 2 letras)';
   }
   if (typeof preco !== 'number' || !Number.isFinite(preco) || preco < 0) {
     return 'Informe um preço válido (número igual ou maior que zero)';
   }
-  if (estoque !== undefined && estoque !== null &&
-      (!Number.isInteger(estoque) || estoque < 0)) {
-    return 'O estoque deve ser um número inteiro igual ou maior que zero';
+  // Estoque é opcional: vazio/nulo = sem controle de estoque
+  if (estoque !== undefined && estoque !== null && estoque !== '') {
+    if (!Number.isInteger(estoque) || estoque < 0 || estoque > 1000000) {
+      return 'O estoque deve ser um número inteiro (0 ou mais)';
+    }
   }
-  if (categoria !== undefined &&
-      (typeof categoria !== 'string' || categoria.length > 80)) {
-    return 'A categoria pode ter no máximo 80 caracteres';
+  if (categoria !== undefined && categoria !== null && categoria !== '') {
+    if (typeof categoria !== 'string' || categoria.trim().length > 40) {
+      return 'A categoria pode ter no máximo 40 caracteres';
+    }
   }
   return null;
 }
@@ -69,6 +83,7 @@ function validarTextoResposta(texto) {
 module.exports = {
   emailValido,
   validarSenha,
+  validarNome,
   validarCadastro,
   validarProduto,
   validarMensagem,

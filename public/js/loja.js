@@ -112,7 +112,6 @@ async function carregarCategorias() {
     });
     filtroCategoria.parentElement.hidden = categorias.length === 0;
   } catch (erro) {
-    console.error('Não foi possível carregar as categorias dos produtos:', erro);
     filtroCategoria.parentElement.hidden = true;
   }
 }
@@ -126,16 +125,6 @@ filtroCategoria.addEventListener('change', carregarProdutos);
 campoOrdem.addEventListener('change', desenhar);
 
 document.addEventListener('DOMContentLoaded', async () => {
-  const avisoLoja = document.getElementById('aviso-loja');
-  try {
-    const loja = await obterInfoLoja();
-    if (loja.aviso) {
-      avisoLoja.textContent = loja.aviso;
-      avisoLoja.hidden = false;
-    }
-  } catch (erro) {
-    console.error('Não foi possível carregar as configurações públicas da loja:', erro);
-  }
   await carregarCategorias();
   await carregarProdutos();
 });

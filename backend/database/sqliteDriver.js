@@ -61,12 +61,11 @@ function buscarTodos(sql, parametros = []) {
 }
 
 function fechar() {
-  if (!conexao) return Promise.resolve();
-  const conexaoAtual = conexao;
-  conexao = null;
   return new Promise((resolve, reject) => {
-    conexaoAtual.close((erro) => {
+    if (!conexao) return resolve();
+    conexao.close((erro) => {
       if (erro) return reject(erro);
+      conexao = null;
       resolve();
     });
   });

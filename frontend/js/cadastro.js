@@ -10,14 +10,21 @@ function mostrarSucesso(resposta, email) {
   formulario.hidden = true;
   document.getElementById('rodape-cadastro').hidden = true;
   document.getElementById('sucesso').hidden = false;
-  document.getElementById('sucesso-texto').textContent =
-    resposta.mensagem + ' Enviamos o link de confirmação para ' + email + '.';
+  document.getElementById('sucesso-texto').textContent = resposta.emailEnviado
+    ? `${resposta.mensagem} Confira ${email} e também a caixa de spam.`
+    : `${resposta.mensagem} O endereço informado foi ${email}.`;
 
-  // Só em desenvolvimento e sem e-mail configurado: link direto para testar
+  document.getElementById('instrucao-email').textContent = resposta.emailEnviado
+    ? 'Se a mensagem não aparecer, verifique a caixa de spam. Você também pode pedir um novo envio na tela de login.'
+    : 'A confirmação não foi enviada. Tente reenviar pela tela de login ou contate a loja.';
+
+  // Em desenvolvimento, oferece um link direto quando o SMTP não entrega.
   if (resposta.tokenDesenvolvimento) {
     document.getElementById('link-dev').href =
       '/html/verificar-email.html?token=' + resposta.tokenDesenvolvimento;
     document.getElementById('area-dev').hidden = false;
+    document.getElementById('area-dev-texto').textContent =
+      'O e-mail não foi entregue. Use este link para confirmar a conta de teste.';
   }
 }
 
@@ -40,6 +47,7 @@ formulario.addEventListener('submit', async (evento) => {
       nome: document.getElementById('nome').value,
       email,
       senha,
+      aceitoTermos: document.getElementById('aceito').checked,
     });
     mostrarSucesso(resposta, email);
   } catch (erro) {

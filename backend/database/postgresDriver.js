@@ -77,4 +77,8 @@ async function buscarTodos(comando, parametros = []) {
   return resultado.rows;
 }
 
-module.exports = { conectar, executar, buscarUm, buscarTodos };
+async function fechar() {
+  sql = null;
+}
+
+module.exports = { conectar, executar, buscarUm, buscarTodos, fechar };

@@ -1,104 +1,61 @@
 # API da LojasLeo
 
-Todas as rotas ficam sob `/api`. As respostas são JSON, exceto a exportação
-CSV. Rotas protegidas exigem `Authorization: Bearer <token>`, obtido em
-`POST /api/auth/login`. Erros seguem o formato
-`{"sucesso":false,"mensagem":"..."}`.
+Todas as respostas são JSON (exceto o CSV). Erros vêm como `{ "sucesso": false, "mensagem": "..." }` com o código HTTP certo (400, 401, 403, 404, 429...).
 
-## Saúde
+Para rotas que exigem login, envie o cabeçalho `Authorization: Bearer <token>` (o token vem do `/api/auth/login`).
 
-| Método | Rota | Acesso | Descrição |
+> Esta lista é conferida contra as rotas reais do projeto: toda rota do código aparece aqui, e vice-versa.
+
+| Método | Endereço | Quem acessa | O que faz |
 |---|---|---|---|
-| GET | `/api/saude` | Público | Verifica se o serviço está ativo. |
-| GET | `/api/saude/banco` | Público | Verifica a conexão com o banco. |
+| `GET` | `/api/saude` | Público | Confere se o servidor está no ar. |
+| `GET` | `/api/saude/banco` | Público | Confere se o banco de dados responde. |
+| `POST` | `/api/auth/cadastro` | Público | Cria a conta do cliente. Corpo: `nome`, `email`, `senha`, `aceitoTermos` (obrigatório `true`). Envia o e-mail de confirmação. |
+| `POST` | `/api/auth/verificar-email` | Público | Confirma o e-mail com o token do link. Corpo: `token`. |
+| `POST` | `/api/auth/reenviar-verificacao` | Público | Reenvia o e-mail de confirmação. Corpo: `email`. Resposta sempre igual. |
+| `POST` | `/api/auth/login` | Público | Entra e devolve o `token`. Corpo: `email`, `senha`. Erro 403 com `codigo: EMAIL_NAO_VERIFICADO` se o e-mail não foi confirmado. |
+| `POST` | `/api/auth/esqueci-senha` | Público | Envia o link para criar nova senha. Corpo: `email`. Resposta sempre igual. |
+| `POST` | `/api/auth/redefinir-senha` | Público | Cria a nova senha com o token do link. Corpo: `token`, `novaSenha`. |
+| `GET` | `/api/auth/perfil` | Cliente logado | Dados de quem está logado. |
+| `PATCH` | `/api/auth/perfil` | Cliente logado | Troca o nome. Corpo: `nome`. |
+| `POST` | `/api/auth/alterar-senha` | Cliente logado | Troca a senha. Corpo: `senhaAtual`, `novaSenha`. |
+| `DELETE` | `/api/auth/conta` | Cliente logado | Exclui a própria conta (apaga os dados pessoais; pedidos antigos ficam sem ligação). Corpo: `senha`. Admin não pode. |
+| `GET` | `/api/usuarios` | Administrador | Lista os usuários cadastrados. |
+| `GET` | `/api/produtos` | Público | Vitrine: produtos visíveis. Filtros opcionais: `?q=texto` e `?categoria=nome`. |
+| `GET` | `/api/produtos/categorias` | Público | Categorias que têm produto visível. |
+| `POST` | `/api/produtos/carrinho` | Público | Dados atuais dos produtos do carrinho. Corpo: `ids` (lista). |
+| `GET` | `/api/produtos/admin` | Administrador | Todos os produtos, inclusive ocultos. |
+| `GET` | `/api/produtos/:id` | Público | Detalhe de um produto visível (com fotos e vídeo). |
+| `POST` | `/api/produtos` | Administrador | Cria produto (nasce oculto). Corpo: `nome`, `preco`, `descricao`, `estoque` (vazio = sem controle), `categoria`. |
+| `PUT` | `/api/produtos/:id` | Administrador | Edita o produto. Para `ativo: true` precisa de ao menos 1 imagem. |
+| `DELETE` | `/api/produtos/:id` | Administrador | Exclui o produto e apaga as fotos/vídeo do disco. |
+| `POST` | `/api/produtos/:id/midias` | Administrador | Envia UM arquivo (corpo = o arquivo; `Content-Type` = tipo). Imagem JPG/PNG/WebP até 5 MB (máx. 5); vídeo MP4 de 10 a 60 s até 50 MB (máx. 1). |
+| `DELETE` | `/api/produtos/:id/midias/:midiaId` | Administrador | Remove uma foto ou o vídeo. |
+| `POST` | `/api/mensagens` | Cliente logado | Cliente envia mensagem à loja. Corpo: `assunto`, `texto`. |
+| `GET` | `/api/mensagens/minhas` | Cliente logado | Conversas do cliente, com as respostas. |
+| `GET` | `/api/mensagens/minhas/novas` | Cliente logado | Quantas respostas novas da loja o cliente ainda não viu. |
+| `POST` | `/api/mensagens/minhas/vistas` | Cliente logado | Marca as respostas como vistas. |
+| `POST` | `/api/mensagens/minhas/:id/respostas` | Cliente logado | Cliente responde numa conversa SUA. Corpo: `texto`. |
+| `GET` | `/api/mensagens` | Administrador | Todas as conversas. |
+| `POST` | `/api/mensagens/:id/respostas` | Administrador | A loja responde. Corpo: `texto`. |
+| `PATCH` | `/api/mensagens/:id/lida` | Administrador | Marca como lida/não lida. Corpo: `lida` (true/false). |
+| `DELETE` | `/api/mensagens/:id` | Administrador | Exclui a conversa. |
+| `POST` | `/api/pedidos` | Cliente logado | Cria pedido. Corpo: `itens` [{`produtoId`,`quantidade`}], `entrega` {nome, telefone, cep, logradouro, numero, complemento, bairro, cidade, uf}, `tipoEntrega` (`entrega` ou `retirada`), `observacoes`. O preço e o frete são calculados pelo servidor. |
+| `GET` | `/api/pedidos/meus` | Cliente logado | Pedidos do cliente. |
+| `POST` | `/api/pedidos/meus/:id/cancelar` | Cliente logado | Cancela um pedido SEU ainda aguardando pagamento (o estoque volta). |
+| `GET` | `/api/pedidos` | Administrador | Os 200 pedidos mais recentes. |
+| `PATCH` | `/api/pedidos/:id/status` | Administrador | Muda o status. Corpo: `status`, `codigo_rastreio` (ao enviar). Fluxo: aguardando_pagamento → pago → enviado → entregue; cancelar só antes de enviar. |
+| `GET` | `/api/loja` | Público | Configurações públicas da loja (WhatsApp, endereço, horário, frete, retirada, dados da empresa). |
+| `PUT` | `/api/loja` | Administrador | Salva as configurações da loja. |
+| `GET` | `/api/relatorios/vendas` | Administrador | Relatório de vendas. `?dias=7|30|90|365` (padrão 30). |
+| `GET` | `/api/relatorios/pedidos.csv` | Administrador | Baixa os pedidos do período em CSV (abre no Excel). `?dias=...` |
+| `GET` | `/api/admin/resumo` | Administrador | Números do painel (produtos, clientes, pedidos pendentes, mensagens novas). |
 
-## Autenticação
+## Limites contra abuso (por IP)
 
-| Método | Rota | Acesso | Descrição |
-|---|---|---|---|
-| POST | `/api/auth/cadastro` | Público | Cria conta com `nome`, `email` e `senha`; a conta começa sem e-mail confirmado. |
-| POST | `/api/auth/verificar-email` | Público | Confirma o e-mail com `token`. |
-| POST | `/api/auth/reenviar-verificacao` | Público | Solicita novo link com `email`. A resposta não revela se a conta existe. |
-| POST | `/api/auth/login` | Público | Recebe `email` e `senha`; retorna o token de sessão. |
-| POST | `/api/auth/esqueci-senha` | Público | Solicita recuperação com `email`. A resposta não revela se a conta existe. |
-| POST | `/api/auth/redefinir-senha` | Público | Define `novaSenha` usando o `token` de recuperação. |
-| GET | `/api/auth/perfil` | Cliente logado | Retorna os dados da sessão atual. |
+- Login, confirmar e-mail e redefinir senha: 20 tentativas a cada 15 minutos.
+- Cadastro: 10 por hora. Recuperação e reenvio de confirmação: 5 a cada 15 minutos.
+- Mensagens novas: 5 a cada 10 minutos. Respostas do cliente: 20 a cada 10 minutos.
+- Pedidos: 10 por hora.
 
-Em desenvolvimento, sem SMTP configurado, a API pode incluir o token de
-confirmação ou recuperação na resposta para testes. Não use esses tokens como
-fluxo de produção. Atualmente, o fluxo de recuperação de senha não envia o
-token por e-mail; não dependa dele em produção.
-
-## Usuários e painel
-
-| Método | Rota | Acesso | Descrição |
-|---|---|---|---|
-| GET | `/api/usuarios` | Administrador | Lista clientes. |
-| GET | `/api/admin/resumo` | Administrador | Retorna os indicadores do painel. |
-
-## Produtos e mídias
-
-| Método | Rota | Acesso | Descrição |
-|---|---|---|---|
-| GET | `/api/produtos` | Público | Lista produtos ativos; filtros opcionais `q` e `categoria`. |
-| GET | `/api/produtos/categorias` | Público | Lista categorias com produtos ativos. |
-| POST | `/api/produtos/carrinho` | Público | Atualiza os dados dos produtos do carrinho; recebe `ids`. |
-| GET | `/api/produtos/:id` | Público | Retorna detalhes de um produto ativo. |
-| GET | `/api/produtos/admin` | Administrador | Lista todos os produtos, inclusive ocultos. |
-| POST | `/api/produtos` | Administrador | Cria produto com `nome`, `preco`, e campos opcionais `descricao`, `categoria` e `estoque`; nasce oculto. |
-| PUT | `/api/produtos/:id` | Administrador | Atualiza o produto. Para `ativo: true`, precisa ter imagem. |
-| DELETE | `/api/produtos/:id` | Administrador | Exclui o produto e suas mídias. |
-| POST | `/api/produtos/:id/midias/upload-token` | Administrador | Inicia upload direto de mídia ao Vercel Blob. |
-| POST | `/api/produtos/:id/midias/blob` | Administrador | Verifica e registra a mídia enviada ao Blob. |
-| POST | `/api/produtos/:id/midias` | Administrador, local | Recebe o arquivo binário; rota não é habilitada na Vercel. |
-| DELETE | `/api/produtos/:id/midias/:midiaId` | Administrador | Remove uma mídia do produto. |
-
-São aceitas imagens JPG, PNG e WebP (até 5 por produto, 5 MB cada) e um vídeo
-MP4 de 10 a 60 segundos (até 50 MB). Na Vercel, use o fluxo de upload direto
-incluído no painel.
-
-## Mensagens
-
-| Método | Rota | Acesso | Descrição |
-|---|---|---|---|
-| POST | `/api/mensagens` | Cliente logado | Envia mensagem com `texto` e, opcionalmente, `assunto`. |
-| GET | `/api/mensagens/minhas` | Cliente logado | Lista as conversas do cliente. |
-| GET | `/api/mensagens/minhas/novas` | Cliente logado | Conta respostas novas da loja. |
-| POST | `/api/mensagens/minhas/vistas` | Cliente logado | Marca respostas como vistas. |
-| POST | `/api/mensagens/minhas/:id/respostas` | Cliente logado | Responde a uma conversa própria com `texto`. |
-| GET | `/api/mensagens` | Administrador | Lista as conversas. |
-| POST | `/api/mensagens/:id/respostas` | Administrador | Responde à conversa com `texto`. |
-| PATCH | `/api/mensagens/:id/lida` | Administrador | Atualiza `lida` (`true` ou `false`). |
-| DELETE | `/api/mensagens/:id` | Administrador | Exclui a conversa. |
-
-## Pedidos, loja e relatórios
-
-| Método | Rota | Acesso | Descrição |
-|---|---|---|---|
-| POST | `/api/pedidos` | Cliente logado | Cria pedido com `itens`, `entrega`, `tipoEntrega` e `observacoes`. Preço e frete são calculados no servidor. |
-| GET | `/api/pedidos/meus` | Cliente logado | Lista pedidos do cliente. |
-| POST | `/api/pedidos/meus/:id/cancelar` | Cliente logado | Cancela pedido próprio ainda aguardando pagamento; repõe o estoque. |
-| GET | `/api/pedidos` | Administrador | Lista os pedidos recentes. |
-| PATCH | `/api/pedidos/:id/status` | Administrador | Atualiza o status e, ao enviar, pode receber `codigo_rastreio`. |
-| GET | `/api/loja` | Público | Retorna dados públicos e opções de entrega da loja. |
-| PUT | `/api/loja` | Administrador | Salva configurações de contato, frete e retirada. |
-| GET | `/api/relatorios/vendas?dias=7\|30\|90\|365` | Administrador | Retorna o resumo e a série de vendas do período. |
-| GET | `/api/relatorios/pedidos.csv?dias=7\|30\|90\|365` | Administrador | Exporta pedidos do período em CSV. |
-
-Transições administrativas de pedido: `aguardando_pagamento` para `pago` ou
-`cancelado`; `pago` para `enviado` ou `cancelado`; `enviado` para `entregue`.
-Pedidos cancelados têm o estoque reposto.
-
-## Limites de requisição
-
-- Login e confirmação de e-mail: 20 tentativas em 15 minutos por IP.
-- Cadastro: 10 tentativas por hora por IP.
-- Recuperação e reenvio de e-mail: 5 tentativas em 15 minutos por IP.
-- Mensagem nova: 5 tentativas em 10 minutos; resposta: 20 no mesmo período.
-- Criação de pedidos: 10 tentativas por hora por IP.
-
-Ao exceder o limite, a API responde com HTTP `429`. Os contadores ficam na
-memória de cada processo e reiniciam quando a instância reinicia. Eles usam
-`req.ip`; como o Express não configura `trust proxy` neste projeto, não trate
-esse mecanismo como limitação global ou como identificação garantida do IP
-original atrás de um proxy.
+Ao passar do limite a API responde `429`.

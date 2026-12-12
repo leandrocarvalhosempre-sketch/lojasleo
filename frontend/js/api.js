@@ -45,23 +45,18 @@ async function apiEnviarArquivo(caminho, arquivo) {
   return lerResposta(resposta);
 }
 
+// Baixa um arquivo gerado pelo servidor (ex: relatório em CSV) mandando o login junto.
+// Exemplo: apiBaixar('/relatorios/pedidos.csv?dias=30', 'pedidos.csv')
 async function apiBaixar(caminho, nomeArquivo) {
-  const cabecalhos = {};
-  const token = localStorage.getItem(CHAVE_TOKEN);
-  if (token) cabecalhos.Authorization = 'Bearer ' + token;
+  const resposta = await fetch('/api' + caminho, { headers: montarCabecalhos('application/json') });
+  if (!resposta.ok) await lerResposta(resposta); // lança o erro com a mensagem do servidor
 
-  const resposta = await fetch('/api' + caminho, { headers: cabecalhos });
-  if (!resposta.ok) {
-    const dados = await resposta.json().catch(() => ({}));
-    throw new Error(dados.mensagem || 'Erro ao baixar o arquivo');
-  }
-
-  const url = URL.createObjectURL(await resposta.blob());
+  const endereco = URL.createObjectURL(await resposta.blob());
   const link = document.createElement('a');
-  link.href = url;
+  link.href = endereco;
   link.download = nomeArquivo;
   document.body.appendChild(link);
   link.click();
   link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(endereco), 1000);
 }

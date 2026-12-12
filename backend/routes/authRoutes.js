@@ -17,9 +17,12 @@ router.post('/verificar-email', limiteLogin, authController.verificarEmail);
 router.post('/reenviar-verificacao', limiteRecuperacao, authController.reenviarVerificacao);
 router.post('/login', limiteLogin, authController.login);
 router.post('/esqueci-senha', limiteRecuperacao, authController.esqueciSenha);
-router.post('/redefinir-senha', limiteRecuperacao, authController.redefinirSenha);
+router.post('/redefinir-senha', limiteLogin, authController.redefinirSenha);
 
-// Rota protegida (precisa estar logado)
+// Rotas da própria conta (precisam estar logado)
 router.get('/perfil', autenticar, authController.perfil);
+router.patch('/perfil', autenticar, authController.atualizarPerfil);
+router.post('/alterar-senha', limiteLogin, autenticar, authController.alterarSenha);
+router.delete('/conta', limiteLogin, autenticar, authController.excluirConta);
 
 module.exports = router;

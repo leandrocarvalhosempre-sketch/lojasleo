@@ -3,9 +3,17 @@
 // Exemplo: router.post('/login', limitar({ maximo: 20, janelaMinutos: 15 }), ...)
 // Observação: guarda os dados na memória do servidor (zera ao reiniciar).
 // Atrás de um proxy/hospedagem, configure "trust proxy" no Express para ver o IP real.
+const config = require('../config');
 const ErroHttp = require('../utils/erroHttp');
 
 function limitar({ maximo, janelaMinutos, mensagem }) {
+  // SÓ PARA OS TESTES AUTOMÁTICOS (npm test): DESLIGAR_LIMITES=1 desliga os limites,
+  // senão a bateria de testes, que faz muitos logins seguidos, seria bloqueada.
+  // Em produção esta opção é ignorada, mesmo que alguém a ligue por engano.
+  if (process.env.DESLIGAR_LIMITES === '1' && config.ambiente !== 'producao') {
+    return (req, res, next) => next();
+  }
+
   const janelaMs = janelaMinutos * 60 * 1000;
   const registros = new Map(); // IP -> { contagem, expira }
 

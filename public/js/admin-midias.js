@@ -77,16 +77,24 @@ async function enviarArquivos(produtoId, imagens, video) {
         location.hostname === '127.0.0.1' ||
         location.hostname === '[::1]';
 
-      if (!local && typeof window.uploadProductMedia === 'function') {
-        const midia = await window.uploadProductMedia(
-          produtoId,
-          arquivo,
-          localStorage.getItem('leoagents_token')
-        );
-        await api('POST', '/produtos/' + produtoId + '/midias/blob', midia);
-      } else {
+      if (local) {
         await apiEnviarArquivo('/produtos/' + produtoId + '/midias', arquivo);
+        continue;
       }
+
+      if (typeof window.uploadProductMedia !== 'function') {
+        await import('/js/blob-upload.js');
+      }
+      if (typeof window.uploadProductMedia !== 'function') {
+        throw new Error('O upload Vercel Blob não foi carregado. Refaça o build do projeto.');
+      }
+
+      const midia = await window.uploadProductMedia(
+        produtoId,
+        arquivo,
+        localStorage.getItem('leoagents_token')
+      );
+      await api('POST', '/produtos/' + produtoId + '/midias/blob', midia);
     } catch (erro) {
       throw new Error(arquivo.name + ': ' + erro.message);
     }

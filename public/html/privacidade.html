@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<!-- privacidade.html - página legal da loja. Só estrutura (HTML); os dados da empresa vêm de legal.js. -->
+<html lang="pt-BR" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>Política de Privacidade - LojasLeo</title>
+  <link rel="icon" type="image/png" href="/images/favicon.png">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/css/estilo.css" rel="stylesheet">
+</head>
+<body>
+  <nav class="navbar navbar-leo">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center gap-2" href="/html/loja.html">
+        <img class="logo-menu rounded-circle" src="/images/logo-pequeno.jpg" alt="Leo">
+        LojasLeo
+      </a>
+      <a class="btn btn-outline-primary btn-sm" href="/html/loja.html">Voltar para a loja</a>
+    </div>
+  </nav>
+  <main class="container py-4 texto-legal" style="max-width: 820px;">
+    <h1 class="h3 titulo-ouro mb-1">Política de Privacidade</h1>
+    <p class="text-muted small">Última atualização: 07/12/2026 &middot; Conforme a Lei Geral de Proteção de Dados (Lei nº 13.709/2018, LGPD)</p>
+
+    <h2 class="h5 mt-4">1. Quem é o responsável pelos seus dados</h2>
+    <p>O controlador dos dados é <strong data-loja="razao_social" data-padrao="a LojasLeo"></strong>
+      (<span data-loja="cnpj" data-padrao="dados da empresa disponíveis no rodapé"></span>).
+      Contato para assuntos de privacidade: <span data-loja="email_contato" data-padrao="mensagens do site (página Fale conosco)"></span>.</p>
+
+    <h2 class="h5 mt-4">2. Quais dados coletamos</h2>
+    <ul>
+      <li><strong>Cadastro:</strong> nome, e-mail, senha (guardada de forma protegida, nunca em texto aberto) e a data em que você aceitou os termos.</li>
+      <li><strong>Pedidos:</strong> itens comprados, valores, nome de quem recebe, telefone, endereço de entrega e observações.</li>
+      <li><strong>Mensagens:</strong> o que você escreve para a loja pelo site.</li>
+      <li><strong>Dados técnicos:</strong> endereço IP, usado temporariamente para limitar tentativas abusivas de acesso.</li>
+    </ul>
+
+    <h2 class="h5 mt-4">3. Para que usamos</h2>
+    <ul>
+      <li>Criar e proteger a sua conta e confirmar o seu e-mail.</li>
+      <li>Processar pedidos, combinar pagamento, entregar e dar suporte.</li>
+      <li>Avisar por e-mail sobre mudanças no seu pedido e respostas da loja.</li>
+      <li>Cumprir obrigações legais, fiscais e de defesa em eventuais disputas.</li>
+    </ul>
+    <p>As bases legais são a execução do contrato de compra, o cumprimento de obrigações legais e o legítimo interesse
+      de manter o site seguro.</p>
+
+    <h2 class="h5 mt-4">4. Com quem compartilhamos</h2>
+    <p>Só compartilhamos o necessário com transportadoras e correios (para entregar), serviços de e-mail (para enviar
+      os avisos) e meios de pagamento, quando houver. Não vendemos seus dados.</p>
+
+    <h2 class="h5 mt-4">5. Cookies e armazenamento no navegador</h2>
+    <p>O site guarda no seu navegador apenas o necessário para funcionar: seu login e o conteúdo do carrinho.
+      Não usamos cookies de rastreamento nem de publicidade.</p>
+
+    <h2 class="h5 mt-4">6. Por quanto tempo guardamos</h2>
+    <p>Mantemos os dados da conta enquanto ela existir. Ao excluir a conta, seus dados pessoais são apagados; os
+      pedidos já feitos são mantidos sem ligação com você, pelo prazo exigido pela legislação fiscal e para defesa
+      da loja.</p>
+
+    <h2 class="h5 mt-4">7. Seus direitos</h2>
+    <p>Pela LGPD você pode pedir: confirmação de que tratamos seus dados, acesso, correção, anonimização ou
+      exclusão, informações sobre compartilhamento e a revogação de consentimento. Você corrige seu nome e exclui a
+      conta direto na página Meu perfil; para os demais pedidos, fale conosco.</p>
+
+    <h2 class="h5 mt-4">8. Segurança</h2>
+    <p>Usamos conexão segura, senhas protegidas, limites contra tentativas abusivas e acesso restrito à área
+      administrativa. Nenhum sistema é 100% imune, mas trabalhamos para reduzir riscos e corrigir falhas.</p>
+
+    <h2 class="h5 mt-4">9. Mudanças nesta política</h2>
+    <p>Esta política pode ser atualizada. A versão em vigor é a publicada nesta página, com a data da última atualização.</p>
+  </main>
+  <script src="/js/api.js"></script>
+  <script src="/js/utilidades.js"></script>
+  <script src="/js/rodape.js"></script>
+  <script src="/js/legal.js"></script>
+</body>
+</html>

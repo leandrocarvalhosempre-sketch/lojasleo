@@ -1,86 +1,82 @@
+// Configurações da loja (WhatsApp, endereço, frete...) que o admin edita no painel.
+// Tudo é guardado como texto na tabela "configuracoes" e devolvido já com o tipo certo.
 const ErroHttp = require('../utils/erroHttp');
-const lojaModel = require('../models/lojaModel');
 const { emailValido } = require('../utils/validacao');
+const configuracaoModel = require('../models/configuracaoModel');
 
-const PADRAO = {
-  whatsapp: '',
-  email_contato: '',
-  endereco: '',
-  horario: '',
-  aviso: '',
-  razao_social: '',
-  cnpj: '',
-  frete_fixo_centavos: 0,
-  frete_gratis_acima_centavos: null,
-  aceita_retirada: 0,
-};
-
-function formatar(linha = PADRAO) {
+// Lê as configurações, com valores padrão para o que ainda não foi preenchido
+async function obter() {
+  const c = await configuracaoModel.listar();
   return {
-    whatsapp: linha.whatsapp || '',
-    email_contato: linha.email_contato || '',
-    endereco: linha.endereco || '',
-    horario: linha.horario || '',
-    aviso: linha.aviso || '',
-    razao_social: linha.razao_social || '',
-    cnpj: linha.cnpj || '',
-    frete_fixo: Number(linha.frete_fixo_centavos || 0) / 100,
-    frete_gratis_acima:
-      linha.frete_gratis_acima_centavos === null || linha.frete_gratis_acima_centavos === undefined
-        ? null
-        : Number(linha.frete_gratis_acima_centavos) / 100,
-    aceita_retirada: Number(linha.aceita_retirada) === 1,
+    whatsapp: c.whatsapp || '',
+    endereco: c.endereco || '',
+    horario: c.horario || '',
+    aviso: c.aviso || '',
+    razao_social: c.razao_social || '',
+    cnpj: c.cnpj || '',
+    email_contato: c.email_contato || '',
+    frete_fixo: Number(c.frete_fixo) || 0,
+    frete_gratis_acima: c.frete_gratis_acima ? Number(c.frete_gratis_acima) : null,
+    aceita_retirada: c.aceita_retirada === '1',
   };
 }
 
-async function obter() {
-  return formatar((await lojaModel.obter()) || PADRAO);
+// Texto opcional com tamanho máximo; devolve o texto limpo (ou lança erro)
+function texto(valor, maximo, nomeCampo) {
+  const limpo = typeof valor === 'string' ? valor.trim() : '';
+  if (limpo.length > maximo) throw new ErroHttp(400, `${nomeCampo}: no máximo ${maximo} caracteres`);
+  return limpo;
 }
 
-function texto(dados, campo, maximo) {
-  const valor = dados[campo] === undefined || dados[campo] === null ? '' : dados[campo];
-  if (typeof valor !== 'string' || valor.length > maximo) {
-    throw new ErroHttp(400, `O campo ${campo} deve ter no máximo ${maximo} caracteres`);
+// Número opcional (ex: valor em reais). Vazio = nulo.
+function numeroOpcional(valor, maximo, nomeCampo) {
+  if (valor === null || valor === undefined || valor === '') return null;
+  const numero = Number(valor);
+  if (!Number.isFinite(numero) || numero < 0 || numero > maximo) {
+    throw new ErroHttp(400, `${nomeCampo}: informe um valor entre 0 e ${maximo}`);
   }
-  return valor.trim();
+  return numero;
 }
 
-function paraCentavos(valor, campo, opcional = false) {
-  if (opcional && (valor === '' || valor === null || valor === undefined)) return null;
-  const numero = typeof valor === 'number' ? valor : Number(valor);
-  if (!Number.isFinite(numero) || numero < 0 || numero > 10000000) {
-    throw new ErroHttp(400, `Informe um valor válido para ${campo}`);
-  }
-  return Math.round(numero * 100);
-}
-
-async function salvar(dados) {
-  if (!dados || typeof dados !== 'object' || Array.isArray(dados)) {
-    throw new ErroHttp(400, 'Configurações inválidas');
-  }
-  const email = texto(dados, 'email_contato', 254).toLowerCase();
-  if (email && !emailValido(email)) throw new ErroHttp(400, 'Informe um e-mail de contato válido');
-  if (typeof dados.aceita_retirada !== 'boolean') {
-    throw new ErroHttp(400, 'A opção de retirada é inválida');
+// Valida e salva as configurações enviadas pelo admin
+async function atualizar(dados) {
+  const whatsapp = String(dados.whatsapp || '').replace(/\D/g, '');
+  if (whatsapp && (whatsapp.length < 10 || whatsapp.length > 13)) {
+    throw new ErroHttp(400, 'WhatsApp: informe o número com DDD (10 a 13 números)');
   }
 
-  const salvo = await lojaModel.salvar({
-    whatsapp: texto(dados, 'whatsapp', 30).replace(/\D/g, ''),
-    email_contato: email,
-    endereco: texto(dados, 'endereco', 250),
-    horario: texto(dados, 'horario', 250),
-    aviso: texto(dados, 'aviso', 500),
-    razao_social: texto(dados, 'razao_social', 150),
-    cnpj: texto(dados, 'cnpj', 30),
-    frete_fixo_centavos: paraCentavos(dados.frete_fixo, 'frete fixo'),
-    frete_gratis_acima_centavos: paraCentavos(
-      dados.frete_gratis_acima,
-      'frete grátis',
-      true
-    ),
-    aceita_retirada: dados.aceita_retirada,
+  const cnpj = String(dados.cnpj || '').replace(/\D/g, '');
+  if (cnpj && cnpj.length !== 14) throw new ErroHttp(400, 'CNPJ: informe 14 números');
+
+  const emailContato = texto(dados.email_contato, 120, 'E-mail de contato');
+  if (emailContato && !emailValido(emailContato)) {
+    throw new ErroHttp(400, 'E-mail de contato inválido');
+  }
+
+  const freteFixo = numeroOpcional(dados.frete_fixo, 10000, 'Frete') || 0;
+  const freteGratis = numeroOpcional(dados.frete_gratis_acima, 1000000, 'Frete grátis acima de');
+
+  await configuracaoModel.salvar({
+    whatsapp,
+    endereco: texto(dados.endereco, 200, 'Endereço'),
+    horario: texto(dados.horario, 120, 'Horário'),
+    aviso: texto(dados.aviso, 200, 'Aviso no topo da loja'),
+    razao_social: texto(dados.razao_social, 120, 'Nome da empresa'),
+    cnpj,
+    email_contato: emailContato,
+    frete_fixo: freteFixo,
+    frete_gratis_acima: freteGratis === null || freteGratis === 0 ? '' : freteGratis,
+    aceita_retirada: dados.aceita_retirada === true ? '1' : '0',
   });
-  return formatar(salvo);
+  return obter();
 }
 
-module.exports = { obter, salvar };
+// Frete de um pedido (em centavos): grátis acima de certo valor; senão o valor fixo
+function calcularFrete(subtotalCentavos, loja) {
+  if (loja.frete_gratis_acima !== null && subtotalCentavos >= Math.round(loja.frete_gratis_acima * 100)) {
+    return 0;
+  }
+  return Math.round(loja.frete_fixo * 100);
+}
+
+module.exports = { obter, atualizar, calcularFrete };

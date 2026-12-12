@@ -31,7 +31,7 @@
         <div class="card-body">
           <h2 class="h5 titulo-ouro">Pedido <span id="sucesso-numero"></span> recebido!</h2>
           <p id="sucesso-total" class="produto-preco fs-4 mb-2"></p>
-          <p>Status: <strong>aguardando pagamento</strong>. A loja vai combinar com você o pagamento e a entrega.
+          <p>Status: <strong>aguardando pagamento</strong>. A loja vai combinar com você o pagamento e a entrega (ou a retirada).
              Você pode acompanhar tudo em <em>Meus pedidos</em> e conversar com a loja pelas mensagens.</p>
           <div class="d-flex flex-wrap gap-2">
             <a class="btn btn-primary" href="/html/meus-pedidos.html">Ver meus pedidos</a>
@@ -47,39 +47,45 @@
       <div class="col-md-7">
         <div class="card shadow">
           <div class="card-body">
-            <h2 class="h6 titulo-ouro mb-3">Recebimento do pedido</h2>
+            <h2 class="h6 titulo-ouro mb-3">Entrega</h2>
             <form id="form-pedido">
-              <div class="row g-3">
-                <div class="col-12">
-                  <div class="form-check">
-                    <input class="form-check-input" type="radio" name="tipo-entrega" id="opcao-entrega" value="entrega" checked>
-                    <label class="form-check-label" for="opcao-entrega">Entrega no endereço</label>
-                  </div>
-                  <div id="opcao-retirada" class="form-check" hidden>
-                    <input class="form-check-input" type="radio" name="tipo-entrega" id="radio-retirada" value="retirada">
-                    <label class="form-check-label" for="radio-retirada">Retirar na loja</label>
-                  </div>
+              <!-- Escolha entre receber em casa ou retirar (a retirada só aparece se a loja oferecer) -->
+              <div class="mb-3">
+                <div class="form-check">
+                  <input class="form-check-input" type="radio" name="tipo-entrega" id="tipo-entrega" value="entrega" checked>
+                  <label class="form-check-label" for="tipo-entrega">Receber no meu endereço</label>
                 </div>
+                <div id="opcao-retirada" class="form-check" hidden>
+                  <input class="form-check-input" type="radio" name="tipo-entrega" id="tipo-retirada" value="retirada">
+                  <label class="form-check-label" for="tipo-retirada">Retirar na loja (sem frete)</label>
+                </div>
+                <div id="info-retirada" class="small text-muted mt-2" hidden></div>
+              </div>
+
+              <div class="row g-3">
                 <div class="col-12">
                   <label class="form-label" for="e-nome">Quem vai receber</label>
                   <input class="form-control" type="text" id="e-nome" required maxlength="100" autocomplete="name">
                 </div>
-                <div class="col-md-6">
+                <div class="col-12">
                   <label class="form-label" for="e-telefone">Telefone com DDD</label>
                   <input class="form-control" type="tel" id="e-telefone" required placeholder="(11) 98888-7777" autocomplete="tel">
                 </div>
-                <div id="campos-endereco" class="row g-3 m-0 p-0">
+              </div>
+
+              <div id="campos-endereco" class="row g-3 mt-0">
                 <div class="col-md-6">
                   <label class="form-label" for="e-cep">CEP</label>
-                  <input class="form-control" type="text" id="e-cep" data-obrigatorio required placeholder="00000-000" inputmode="numeric" autocomplete="postal-code">
+                  <input class="form-control" type="text" id="e-cep" required data-obrigatorio placeholder="00000-000" inputmode="numeric" autocomplete="postal-code">
                 </div>
+                <div class="col-md-6"></div>
                 <div class="col-md-8">
                   <label class="form-label" for="e-logradouro">Rua / Avenida</label>
-                  <input class="form-control" type="text" id="e-logradouro" data-obrigatorio required maxlength="120" autocomplete="address-line1">
+                  <input class="form-control" type="text" id="e-logradouro" required data-obrigatorio maxlength="120" autocomplete="address-line1">
                 </div>
                 <div class="col-md-4">
                   <label class="form-label" for="e-numero">Número</label>
-                  <input class="form-control" type="text" id="e-numero" data-obrigatorio required maxlength="10">
+                  <input class="form-control" type="text" id="e-numero" required data-obrigatorio maxlength="10">
                 </div>
                 <div class="col-12">
                   <label class="form-label" for="e-complemento">Complemento (opcional)</label>
@@ -87,22 +93,21 @@
                 </div>
                 <div class="col-md-5">
                   <label class="form-label" for="e-bairro">Bairro</label>
-                  <input class="form-control" type="text" id="e-bairro" data-obrigatorio required maxlength="60">
+                  <input class="form-control" type="text" id="e-bairro" required data-obrigatorio maxlength="60">
                 </div>
                 <div class="col-md-5">
                   <label class="form-label" for="e-cidade">Cidade</label>
-                  <input class="form-control" type="text" id="e-cidade" data-obrigatorio required maxlength="60" autocomplete="address-level2">
+                  <input class="form-control" type="text" id="e-cidade" required data-obrigatorio maxlength="60" autocomplete="address-level2">
                 </div>
                 <div class="col-md-2">
                   <label class="form-label" for="e-uf">UF</label>
-                  <input class="form-control" type="text" id="e-uf" data-obrigatorio required maxlength="2" placeholder="SP" autocomplete="address-level1">
+                  <input class="form-control" type="text" id="e-uf" required data-obrigatorio maxlength="2" placeholder="SP" autocomplete="address-level1">
                 </div>
-                <div class="col-12">
-                  <label class="form-label" for="e-observacoes">Observações (opcional)</label>
-                  <textarea class="form-control" id="e-observacoes" rows="2" maxlength="500"></textarea>
-                </div>
-                </div>
-                <div id="info-retirada" class="col-12 small text-muted" hidden></div>
+              </div>
+
+              <div class="mt-3">
+                <label class="form-label" for="e-observacoes">Observações (opcional)</label>
+                <textarea class="form-control" id="e-observacoes" rows="2" maxlength="500"></textarea>
               </div>
               <button class="btn btn-primary w-100 mt-3" type="submit" id="btn-confirmar">Confirmar pedido</button>
             </form>
@@ -116,7 +121,7 @@
           <div class="card-body">
             <h2 class="h6 titulo-ouro mb-3">Resumo</h2>
             <div id="resumo"></div>
-            <p class="text-muted small mt-3 mb-0">Frete e pagamento serão combinados com a loja depois que você confirmar.</p>
+            <p class="text-muted small mt-3 mb-0">O pagamento será combinado com a loja depois que você confirmar o pedido.</p>
           </div>
         </div>
       </div>
@@ -127,6 +132,7 @@
   <script src="/js/sessao.js"></script>
   <script src="/js/utilidades.js"></script>
   <script src="/js/carrinho.js"></script>
+  <script src="/js/rodape.js"></script>
   <script src="/js/finalizar.js"></script>
 </body>
 </html>

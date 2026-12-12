@@ -1,0 +1,89 @@
+/* Estilos do painel do administrador, dos relatórios e da impressão (PDF).
+   É carregado automaticamente pelo estilo.css (@import). */
+
+/* ---------- Painel do administrador ---------- */
+.nav-pills .nav-link {
+  color: var(--leo-texto);
+}
+.nav-pills .nav-link:hover {
+  color: var(--leo-ouro-claro);
+}
+.nav-pills .nav-link.active {
+  background-color: var(--leo-ouro);
+  color: #000;
+  font-weight: 600;
+}
+
+/* Cartões de números da tela Resumo */
+.cartao-resumo .valor {
+  font-size: 1.6rem;
+  white-space: nowrap; /* valores em reais não quebram em duas linhas */
+  font-weight: 700;
+  color: var(--leo-ouro);
+  line-height: 1.1;
+}
+
+/* Texto da mensagem do cliente mantém as quebras de linha */
+.texto-mensagem {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Mensagem ainda não lida ganha uma borda dourada */
+.mensagem-nova {
+  border-color: var(--leo-ouro) !important;
+}
+
+/* ---------- Relatórios ---------- */
+.barra-relatorio {
+  height: 14px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--leo-ouro-escuro), var(--leo-ouro));
+}
+.rotulo-barra {
+  width: 64px;
+  flex: none;
+}
+.valor-barra {
+  width: 96px;
+  flex: none;
+}
+
+/* ---------- Impressão (relatórios em PDF): fundo branco, sem menus ---------- */
+@media print {
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  .navbar-leo,
+  aside,
+  .sem-impressao,
+  #alerta {
+    display: none !important;
+  }
+  main.col-md-9 {
+    flex: 0 0 100% !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+  .card {
+    background: #fff !important;
+    color: #000 !important;
+    border: 1px solid #999 !important;
+    box-shadow: none !important;
+  }
+  .titulo-ouro {
+    background: none !important;
+    color: #000 !important;
+    -webkit-text-fill-color: #000 !important;
+  }
+  .text-muted {
+    color: #444 !important;
+  }
+  .cartao-resumo .valor {
+    color: #000 !important;
+  }
+  .barra-relatorio {
+    background: #555 !important;
+  }
+}

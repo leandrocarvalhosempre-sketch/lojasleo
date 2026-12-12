@@ -1,18 +1,12 @@
 // Regras da confirmação de e-mail: criar o link, enviar, confirmar e reenviar.
 const config = require('../config');
-const configEmail = require('../config/email');
 const logger = require('../utils/logger');
 const ErroHttp = require('../utils/erroHttp');
 const { gerarToken, hashDoToken } = require('../utils/token');
+const { tokenParaDesenvolvimento } = require('../utils/modoDev');
 const usuarioModel = require('../models/usuarioModel');
 const verificacaoModel = require('../models/verificacaoModel');
 const emailService = require('./emailService');
-
-// Só em desenvolvimento E sem SMTP devolvemos o token na resposta, para o link
-// poder ser testado na tela. Com e-mail configurado, o token NUNCA sai do servidor.
-function tokenParaDesenvolvimento(token) {
-  return config.ambiente === 'desenvolvimento' && !configEmail.configurado ? token : undefined;
-}
 
 // Cria um link novo para o usuário (cancelando os antigos) e tenta enviar por e-mail.
 // Devolve { enviado, tokenDesenvolvimento }.
@@ -31,7 +25,10 @@ async function enviarLink(usuario) {
     // Falha no servidor de e-mail não pode derrubar o cadastro: o cliente pode pedir reenvio
     logger.erro(`Falha ao enviar e-mail de confirmação: ${erro.message}`);
   }
-  return { enviado, tokenDesenvolvimento: tokenParaDesenvolvimento(token) };
+  return {
+    enviado,
+    tokenDesenvolvimento: tokenParaDesenvolvimento(token, !enviado),
+  };
 }
 
 // Confirma o e-mail usando o token que veio no link

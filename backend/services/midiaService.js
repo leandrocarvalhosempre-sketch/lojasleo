@@ -2,44 +2,145 @@
 const fs = require('fs/promises');
 const path = require('path');
 const crypto = require('crypto');
-const { del, head } = require('@vercel/blob');
-const { handleUpload } = require('@vercel/blob/client');
 const regras = require('../config/midia');
-const config = require('../config');
-const logger = require('../utils/logger');
 const ErroHttp = require('../utils/erroHttp');
 const { detectar } = require('../utils/tipoArquivo');
 const { duracaoMp4 } = require('../utils/duracaoVideo');
 const produtoModel = require('../models/produtoModel');
 const midiaModel = require('../models/produtoMidiaModel');
 
+const TIPOS_BLOB = {
+  'image/jpeg': { tipo: 'imagem', extensao: 'jpg', limite: regras.maxImagemBytes },
+  'image/png': { tipo: 'imagem', extensao: 'png', limite: regras.maxImagemBytes },
+  'image/webp': { tipo: 'imagem', extensao: 'webp', limite: regras.maxImagemBytes },
+  'video/mp4': { tipo: 'video', extensao: 'mp4', limite: regras.maxVideoBytes },
+};
+
 // Monta a mídia como o frontend vai receber
 function formatar(midia) {
-  const url = /^https?:\/\//i.test(midia.arquivo)
+  const url = midia.arquivo.startsWith('https://')
     ? midia.arquivo
     : regras.urlBase + midia.arquivo;
   return { id: midia.id, tipo: midia.tipo, url };
 }
 
-async function apagarArquivo(arquivo) {
-  if (/^https:\/\//i.test(arquivo)) {
-    await del(arquivo, config.blobToken ? { token: config.blobToken } : {});
+// Apaga um arquivo do disco (se já não existir, tudo bem)
+async function apagarArquivo(nomeArquivo) {
+  if (nomeArquivo.startsWith('https://')) {
+    await require('@vercel/blob').del(nomeArquivo);
     return;
   }
+  await fs.unlink(path.join(regras.pastaUploads, nomeArquivo)).catch(() => {});
+}
 
+function validarBlobPayload(produtoId, caminho, payload) {
+  let dados;
   try {
-    await fs.unlink(path.join(regras.pastaUploads, arquivo));
-  } catch (erro) {
-    if (erro.code !== 'ENOENT') throw erro;
+    dados = typeof payload === 'string' ? JSON.parse(payload) : payload;
+  } catch {
+    throw new ErroHttp(400, 'Dados do upload inválidos');
+  }
+
+  const tipo = dados && TIPOS_BLOB[dados.contentType];
+  if (
+    !tipo ||
+    Number(dados.productId) !== produtoId ||
+    !Number.isSafeInteger(dados.size) ||
+    dados.size <= 0 ||
+    dados.size > tipo.limite ||
+    typeof caminho !== 'string' ||
+    !new RegExp(`^products/${produtoId}/[a-f0-9-]+\\.${tipo.extensao}$`, 'i').test(caminho)
+  ) {
+    throw new ErroHttp(400, 'Arquivo inválido para este produto');
+  }
+
+  if (tipo.tipo === 'video' &&
+    (!Number.isFinite(dados.duration) ||
+      dados.duration < regras.videoMinSegundos ||
+      dados.duration > regras.videoMaxSegundos)) {
+    throw new ErroHttp(
+      400,
+      `O vídeo precisa ter entre ${regras.videoMinSegundos} e ${regras.videoMaxSegundos} segundos`
+    );
+  }
+
+  return {
+    produtoId,
+    tipo: tipo.tipo,
+    contentType: dados.contentType,
+    size: dados.size,
+    duration: tipo.tipo === 'video' ? dados.duration : null,
+    pathname: caminho,
+    limite: tipo.limite,
+  };
+}
+
+async function validarLimiteMidias(produtoId, tipo) {
+  if (!(await produtoModel.buscarPorId(produtoId))) {
+    throw new ErroHttp(404, 'Produto não encontrado');
+  }
+  const contagem = await midiaModel.contarPorTipo(produtoId);
+  if (tipo === 'imagem' && contagem.imagens >= regras.maxImagens) {
+    throw new ErroHttp(400, `Cada produto pode ter no máximo ${regras.maxImagens} imagens`);
+  }
+  if (tipo === 'video' && contagem.videos >= regras.maxVideos) {
+    throw new ErroHttp(400, 'Este produto já tem um vídeo. Remova o atual para enviar outro.');
   }
 }
 
-async function limparArquivoComLog(arquivo) {
-  try {
-    await apagarArquivo(arquivo);
-  } catch (erro) {
-    logger.erro(`Falha ao remover mídia órfã: ${erro.message}`);
+async function gerarTokenUpload(produtoId, body, request) {
+  const { handleUpload } = require('@vercel/blob/client');
+  return handleUpload({
+    body,
+    request,
+    onBeforeGenerateToken: async (pathname, clientPayload) => {
+      const dados = validarBlobPayload(produtoId, pathname, clientPayload);
+      await validarLimiteMidias(produtoId, dados.tipo);
+      return {
+        allowedContentTypes: [dados.contentType],
+        maximumSizeInBytes: dados.limite,
+        addRandomSuffix: false,
+        tokenPayload: JSON.stringify(dados),
+      };
+    },
+  });
+}
+
+async function registrarBlob(produtoId, dadosRecebidos) {
+  const dados = validarBlobPayload(
+    produtoId,
+    dadosRecebidos && dadosRecebidos.pathname,
+    dadosRecebidos
+  );
+  if (typeof dadosRecebidos.url !== 'string' || !dadosRecebidos.url.startsWith('https://')) {
+    throw new ErroHttp(400, 'URL da mídia inválida');
   }
+
+  const existente = await midiaModel.buscarPorArquivo(dadosRecebidos.url);
+  if (existente) {
+    if (existente.produto_id !== produtoId || existente.tipo !== dados.tipo) {
+      throw new ErroHttp(409, 'Esta mídia já está associada a outro produto');
+    }
+    return formatar(existente);
+  }
+
+  const blob = await require('@vercel/blob').head(dados.pathname);
+  if (
+    blob.url !== dadosRecebidos.url ||
+    blob.pathname !== dados.pathname ||
+    blob.contentType !== dados.contentType ||
+    blob.size !== dados.size
+  ) {
+    throw new ErroHttp(400, 'A mídia enviada não corresponde aos dados recebidos');
+  }
+
+  await validarLimiteMidias(produtoId, dados.tipo);
+  const id = await midiaModel.criar({
+    produtoId,
+    tipo: dados.tipo,
+    arquivo: blob.url,
+  });
+  return formatar(await midiaModel.buscarPorId(id));
 }
 
 // Confere as regras de uma IMAGEM; lança erro se algo estiver errado
@@ -73,191 +174,11 @@ function validarVideo(buffer, contagem) {
   }
 }
 
-function lerPayloadUpload(payload) {
-  try {
-    const dados = JSON.parse(payload || '{}');
-    if (!Number.isInteger(dados.productId)) throw new Error('productId inválido');
-    return dados;
-  } catch {
-    throw new ErroHttp(400, 'Metadados de upload inválidos');
-  }
-}
-
-function validarMetadataUpload(dados, contagem) {
-  const tipoPorMime = {
-    'image/jpeg': 'imagem',
-    'image/png': 'imagem',
-    'image/webp': 'imagem',
-    'video/mp4': 'video',
-  };
-  const tipo = tipoPorMime[dados.contentType];
-  if (!tipo) {
-    throw new ErroHttp(415, 'Formato não aceito. Use imagem JPG, PNG ou WebP, ou vídeo MP4.');
-  }
-  if (!Number.isSafeInteger(dados.size) || dados.size <= 0) {
-    throw new ErroHttp(400, 'Tamanho de arquivo inválido');
-  }
-
-  if (tipo === 'imagem') {
-    if (dados.size > regras.maxImagemBytes) {
-      throw new ErroHttp(413, `Cada imagem pode ter no máximo ${regras.maxImagemBytes / 1024 / 1024} MB`);
-    }
-    if (contagem.imagens >= regras.maxImagens) {
-      throw new ErroHttp(400, `Cada produto pode ter no máximo ${regras.maxImagens} imagens`);
-    }
-  } else {
-    if (dados.size > regras.maxVideoBytes) {
-      throw new ErroHttp(413, `O vídeo pode ter no máximo ${regras.maxVideoBytes / 1024 / 1024} MB`);
-    }
-    if (contagem.videos >= regras.maxVideos) {
-      throw new ErroHttp(400, 'Este produto já tem um vídeo. Remova o atual para enviar outro.');
-    }
-    if (
-      !Number.isFinite(dados.duration) ||
-      dados.duration < regras.videoMinSegundos ||
-      dados.duration > regras.videoMaxSegundos
-    ) {
-      throw new ErroHttp(
-        400,
-        `O vídeo precisa ter entre ${regras.videoMinSegundos} e ${regras.videoMaxSegundos} segundos`
-      );
-    }
-  }
-
-  return tipo;
-}
-
-function validarCaminhoBlob(pathname, produtoId, contentType) {
-  const extensaoPorMime = {
-    'image/jpeg': 'jpg',
-    'image/png': 'png',
-    'image/webp': 'webp',
-    'video/mp4': 'mp4',
-  };
-  const extensao = extensaoPorMime[contentType];
-  const padrao = new RegExp(`^products/${produtoId}/[0-9a-f-]{36}\\.${extensao}$`, 'i');
-  if (!extensao || !padrao.test(pathname)) {
-    throw new ErroHttp(400, 'Caminho de upload inválido');
-  }
-}
-
-function validarUrlBlob(url, produtoId, contentType) {
-  let endereco;
-  try {
-    endereco = new URL(url);
-  } catch {
-    throw new ErroHttp(400, 'URL de mídia inválida');
-  }
-  if (
-    endereco.protocol !== 'https:' ||
-    !endereco.hostname.endsWith('.public.blob.vercel-storage.com')
-  ) {
-    throw new ErroHttp(400, 'A mídia precisa estar armazenada no Vercel Blob público');
-  }
-
-  let pathname;
-  try {
-    pathname = decodeURIComponent(endereco.pathname).replace(/^\/+/, '');
-  } catch {
-    throw new ErroHttp(400, 'Caminho da mídia inválido');
-  }
-  validarCaminhoBlob(pathname, produtoId, contentType);
-  return { url: endereco.toString(), pathname };
-}
-
-function exigirBlobConfigurado() {
-  if (!config.blobConfigurado) {
-    throw new ErroHttp(503, 'Conecte um armazenamento Vercel Blob para enviar mídias');
-  }
-}
-
-async function gerarTokenUpload(produtoId, request, body) {
-  exigirBlobConfigurado();
-  if (!(await produtoModel.buscarPorId(produtoId))) {
-    throw new ErroHttp(404, 'Produto não encontrado');
-  }
-
-  return handleUpload({
-    request,
-    body,
-    onBeforeGenerateToken: async (pathname, clientPayload) => {
-      const dados = lerPayloadUpload(clientPayload);
-      if (dados.productId !== produtoId) {
-        throw new ErroHttp(400, 'Produto do upload não corresponde à rota');
-      }
-      validarCaminhoBlob(pathname, produtoId, dados.contentType);
-      const tipo = validarMetadataUpload(
-        dados,
-        await midiaModel.contarPorTipo(produtoId)
-      );
-
-      return {
-        allowedContentTypes: [dados.contentType],
-        maximumSizeInBytes: dados.size,
-        addRandomSuffix: false,
-        tokenPayload: JSON.stringify({ productId, tipo }),
-      };
-    },
-  });
-}
-
-async function adicionarBlob(produtoId, dados) {
-  exigirBlobConfigurado();
-  if (!(await produtoModel.buscarPorId(produtoId))) {
-    throw new ErroHttp(404, 'Produto não encontrado');
-  }
-  if (!dados || dados.productId !== produtoId) {
-    throw new ErroHttp(400, 'Produto do upload não corresponde à rota');
-  }
-
-  const contagem = await midiaModel.contarPorTipo(produtoId);
-  const tipo = validarMetadataUpload(dados, contagem);
-  const arquivo = validarUrlBlob(dados.url, produtoId, dados.contentType);
-  const opcoesToken = config.blobToken ? { token: config.blobToken } : {};
-
-  try {
-    const informacoes = await head(arquivo.url, opcoesToken);
-    if (
-      informacoes.pathname !== arquivo.pathname ||
-      informacoes.contentType !== dados.contentType ||
-      informacoes.size !== dados.size
-    ) {
-      throw new ErroHttp(400, 'Os dados da mídia não correspondem ao arquivo enviado');
-    }
-
-    const resposta = await fetch(arquivo.url, { redirect: 'error' });
-    if (!resposta.ok) throw new ErroHttp(502, 'Não foi possível verificar o arquivo enviado');
-    const buffer = Buffer.from(await resposta.arrayBuffer());
-    if (buffer.length !== informacoes.size) {
-      throw new ErroHttp(400, 'O tamanho do arquivo enviado não corresponde ao esperado');
-    }
-
-    const tipoReal = detectar(buffer);
-    if (!tipoReal || tipoReal.tipo !== tipo) {
-      throw new ErroHttp(415, 'O conteúdo do arquivo não corresponde ao formato informado');
-    }
-    if (tipo === 'imagem') validarImagem(buffer, contagem);
-    else validarVideo(buffer, contagem);
-  } catch (erro) {
-    await limparArquivoComLog(arquivo.url);
-    throw erro;
-  }
-
-  try {
-    const id = await midiaModel.criar({
-      produtoId,
-      tipo,
-      arquivo: arquivo.url,
-    });
-    return formatar(await midiaModel.buscarPorId(id));
-  } catch (erro) {
-    await limparArquivoComLog(arquivo.url);
-    throw erro;
-  }
-}
-
 // Recebe UM arquivo (imagem ou vídeo) e anexa ao produto
 async function adicionar(produtoId, buffer) {
+  if (process.env.VERCEL === '1') {
+    throw new ErroHttp(501, 'Na Vercel, envie as mídias pelo armazenamento Vercel Blob.');
+  }
   if (!(await produtoModel.buscarPorId(produtoId))) {
     throw new ErroHttp(404, 'Produto não encontrado');
   }
@@ -330,9 +251,9 @@ function listarArquivosDoProduto(produtoId) {
 }
 
 module.exports = {
-  adicionar,
   gerarTokenUpload,
-  adicionarBlob,
+  registrarBlob,
+  adicionar,
   remover,
   agruparPorProduto,
   listarArquivosDoProduto,

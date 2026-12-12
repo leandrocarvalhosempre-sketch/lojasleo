@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<!-- termos.html - página legal da loja. Só estrutura (HTML); os dados da empresa vêm de legal.js. -->
+<html lang="pt-BR" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>Termos de Uso - LojasLeo</title>
+  <link rel="icon" type="image/png" href="/images/favicon.png">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="/css/estilo.css" rel="stylesheet">
+</head>
+<body>
+  <nav class="navbar navbar-leo">
+    <div class="container">
+      <a class="navbar-brand d-flex align-items-center gap-2" href="/html/loja.html">
+        <img class="logo-menu rounded-circle" src="/images/logo-pequeno.jpg" alt="Leo">
+        LojasLeo
+      </a>
+      <a class="btn btn-outline-primary btn-sm" href="/html/loja.html">Voltar para a loja</a>
+    </div>
+  </nav>
+  <main class="container py-4 texto-legal" style="max-width: 820px;">
+    <h1 class="h3 titulo-ouro mb-1">Termos de Uso</h1>
+    <p class="text-muted small">Última atualização: 07/12/2026</p>
+
+    <h2 class="h5 mt-4">1. Quem somos</h2>
+    <p>Este site é operado por <strong data-loja="razao_social" data-padrao="a LojasLeo"></strong>
+      (<span data-loja="cnpj" data-padrao="dados da empresa disponíveis no rodapé"></span>).
+      Fale conosco pelo e-mail <span data-loja="email_contato" data-padrao="disponível na página Fale conosco"></span>
+      ou pelas mensagens do site.</p>
+
+    <h2 class="h5 mt-4">2. Cadastro e conta</h2>
+    <p>Para comprar e conversar com a loja é preciso criar uma conta com dados verdadeiros e confirmar o e-mail.
+      Você é responsável por manter sua senha em segredo e por tudo o que for feito com a sua conta.
+      Você pode alterar seus dados ou excluir a conta a qualquer momento na página Meu perfil.</p>
+
+    <h2 class="h5 mt-4">3. Produtos, preços e estoque</h2>
+    <p>As fotos e descrições buscam representar os produtos com fidelidade, mas podem haver pequenas diferenças.
+      Os preços podem mudar sem aviso prévio; vale o preço mostrado no momento em que o pedido é feito.
+      Produtos controlados por estoque ficam sujeitos à disponibilidade: se acabarem, o pedido não é concluído.</p>
+
+    <h2 class="h5 mt-4">4. Pedidos e pagamento</h2>
+    <p>O pedido feito no site é uma solicitação de compra. Ele passa a valer quando o pagamento é combinado e confirmado
+      pela loja. Enquanto estiver como &ldquo;aguardando pagamento&rdquo;, você pode cancelá-lo pelo próprio site.
+      Os meios de pagamento disponíveis são informados pela loja depois do pedido.</p>
+
+    <h2 class="h5 mt-4">5. Entrega e retirada</h2>
+    <p>O frete é calculado conforme as regras da loja e mostrado antes da confirmação do pedido. Quando disponível,
+      você pode optar por retirar o pedido na loja, sem frete. Os prazos são informados pela loja e podem variar
+      conforme a região e a transportadora.</p>
+
+    <h2 class="h5 mt-4">6. Trocas, devoluções e arrependimento</h2>
+    <p>As regras estão na página <a href="/html/trocas.html">Trocas e devoluções</a>.</p>
+
+    <h2 class="h5 mt-4">7. Uso do site e propriedade intelectual</h2>
+    <p>Textos, fotos, vídeos, marcas e o conteúdo do site pertencem à loja ou a seus parceiros e não podem ser copiados
+      ou usados sem autorização. É proibido usar o site para fraudes, para tentar acessar áreas restritas ou para
+      prejudicar o funcionamento do sistema.</p>
+
+    <h2 class="h5 mt-4">8. Privacidade</h2>
+    <p>O tratamento dos seus dados pessoais está descrito na <a href="/html/privacidade.html">Política de Privacidade</a>.</p>
+
+    <h2 class="h5 mt-4">9. Mudanças nestes termos</h2>
+    <p>Podemos atualizar estes termos. A versão em vigor é sempre a publicada nesta página, com a data da última atualização.</p>
+
+    <h2 class="h5 mt-4">10. Contato e foro</h2>
+    <p>Dúvidas e reclamações podem ser enviadas pelas mensagens do site. Fica eleito o foro do domicílio do consumidor
+      para resolver qualquer questão relacionada a estes termos.</p>
+  </main>
+  <script src="/js/api.js"></script>
+  <script src="/js/utilidades.js"></script>
+  <script src="/js/rodape.js"></script>
+  <script src="/js/legal.js"></script>
+</body>
+</html>

@@ -1,6 +1,9 @@
 /* Tema LojasLeo: preto e dourado, combinando com a logo do leão.
    O Bootstrap 5 (tema escuro) faz a base; aqui só trocamos as cores. */
 
+/* Painel do administrador, relatórios e impressão ficam em outro arquivo (limite de 300 linhas por arquivo) */
+@import url('estilo-painel.css');
+
 :root {
   --leo-preto: #000000;
   --leo-grafite: #111111;
@@ -149,53 +152,6 @@ a:hover {
   margin: 0 auto 8px;
 }
 
-/* ---------- Painel do administrador ---------- */
-.nav-pills .nav-link {
-  color: var(--leo-texto);
-}
-.nav-pills .nav-link:hover {
-  color: var(--leo-ouro-claro);
-}
-.nav-pills .nav-link.active {
-  background-color: var(--leo-ouro);
-  color: #000;
-  font-weight: 600;
-}
-
-/* Cartões de números da tela Resumo */
-.cartao-resumo .valor {
-  font-size: 2.2rem;
-  font-weight: 700;
-  color: var(--leo-ouro);
-  line-height: 1.1;
-}
-
-.barra-relatorio {
-  height: 0.75rem;
-  min-width: 2px;
-  border-radius: 0.25rem;
-  background-color: var(--leo-ouro);
-}
-.rotulo-barra {
-  width: 4.5rem;
-  flex-shrink: 0;
-}
-.valor-barra {
-  width: 7rem;
-  flex-shrink: 0;
-}
-
-/* Texto da mensagem do cliente mantém as quebras de linha */
-.texto-mensagem {
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-
-/* Mensagem ainda não lida ganha uma borda dourada */
-.mensagem-nova {
-  border-color: var(--leo-ouro) !important;
-}
-
 /* ---------- Fotos e vídeo dos produtos ---------- */
 /* Miniatura clicável (galeria da página do produto e do painel) */
 .miniatura {
@@ -275,4 +231,13 @@ a:hover {
 }
 .campo-rastreio {
   max-width: 240px;
+}
+
+/* ---------- Páginas legais ---------- */
+.texto-legal h2 {
+  color: var(--leo-ouro-claro);
+}
+.texto-legal p,
+.texto-legal li {
+  line-height: 1.6;
 }

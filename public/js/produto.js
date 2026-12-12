@@ -1,5 +1,5 @@
 // produto.js - lógica da página de um produto: busca os dados e monta a galeria.
-// Depende de api.js, utilidades.js e carrinho.js.
+// Depende de api.js, utilidades.js, carrinho.js e rodape.js.
 
 const visor = document.getElementById('visor');
 const miniaturas = document.getElementById('miniaturas');
@@ -70,11 +70,7 @@ async function carregarProduto() {
 
     document.getElementById('categoria').textContent = produto.categoria || '';
     prepararEstoque(produto);
-    try {
-      await preencherWhatsapp(produto);
-    } catch (erro) {
-      console.error('Não foi possível carregar o contato da loja:', erro);
-    }
+    preencherWhatsapp(produto);
 
     aviso.hidden = true;
     document.getElementById('conteudo').hidden = false;

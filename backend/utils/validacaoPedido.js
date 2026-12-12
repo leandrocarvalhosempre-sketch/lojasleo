@@ -20,8 +20,8 @@ function textoEntre(valor, minimo, maximo) {
   return texto.length >= minimo && texto.length <= maximo ? texto : null;
 }
 
-// Confere o endereço de entrega
-function validarEntrega(entrega) {
+// Confere o endereço de entrega. Na RETIRADA na loja só precisamos do nome e do telefone.
+function validarEntrega(entrega, retirada = false) {
   if (!entrega || typeof entrega !== 'object') return { erro: 'Informe o endereço de entrega' };
 
   const nome = textoEntre(entrega.nome, 2, 100);
@@ -30,6 +30,14 @@ function validarEntrega(entrega) {
   const telefone = somenteDigitos(entrega.telefone);
   if (telefone.length < 10 || telefone.length > 11) {
     return { erro: 'Informe um telefone com DDD (10 ou 11 números)' };
+  }
+
+  if (retirada) {
+    return {
+      dados: {
+        nome, telefone, cep: '', logradouro: '', numero: '', complemento: '', bairro: '', cidade: '', uf: '',
+      },
+    };
   }
 
   const cep = somenteDigitos(entrega.cep);
@@ -58,29 +66,6 @@ function validarEntrega(entrega) {
   if (!UFS.includes(uf)) return { erro: 'Informe a sigla do estado (ex: SP)' };
 
   return { dados: { nome, telefone, cep, logradouro, numero, complemento, bairro, cidade, uf } };
-}
-
-function validarContatoRetirada(entrega) {
-  if (!entrega || typeof entrega !== 'object') return { erro: 'Informe os dados para contato' };
-  const nome = textoEntre(entrega.nome, 2, 100);
-  if (!nome) return { erro: 'Informe o nome de quem vai retirar' };
-  const telefone = somenteDigitos(entrega.telefone);
-  if (telefone.length < 10 || telefone.length > 11) {
-    return { erro: 'Informe um telefone com DDD (10 ou 11 números)' };
-  }
-  return {
-    dados: {
-      nome,
-      telefone,
-      cep: '',
-      logradouro: '',
-      numero: '',
-      complemento: '',
-      bairro: '',
-      cidade: '',
-      uf: '',
-    },
-  };
 }
 
 // Confere as observações (opcionais). Devolve texto limpo ou null.
@@ -121,9 +106,4 @@ function normalizarItens(itens) {
   };
 }
 
-module.exports = {
-  validarEntrega,
-  validarContatoRetirada,
-  validarObservacoes,
-  normalizarItens,
-};
+module.exports = { validarEntrega, validarObservacoes, normalizarItens };

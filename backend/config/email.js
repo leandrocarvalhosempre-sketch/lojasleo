@@ -12,6 +12,6 @@ module.exports = {
   porta: Number(process.env.SMTP_PORTA) || 587,
   usuario,
   senha,
-  remetente: process.env.EMAIL_REMETENTE || '"LojasLeo" <nao-responda@lojasleo.local>',
+  remetente: process.env.EMAIL_REMETENTE || usuario,
   configurado: Boolean(host && usuario && senha),
 };

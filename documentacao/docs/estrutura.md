@@ -1,43 +1,36 @@
-# Estrutura do projeto
+# Como o projeto é organizado
 
-## Diretórios principais
+## O caminho de um pedido (as camadas)
 
-- `frontend/`: fontes HTML, CSS, JavaScript e imagens da loja e do painel.
-- `public/`: arquivos gerados pelo build para servir estaticamente na Vercel.
-  Edite as fontes em `frontend/`, não os arquivos gerados aqui.
-- `backend/`: aplicação Express, API, regras de negócio e acesso a dados.
-- `backend/database/`: drivers SQLite e Postgres, schemas e inicialização.
-- `backend/test/`: testes automáticos; os testes de integração usam bancos
-  temporários.
-- `documentacao/`: referência da API e guias de operação.
+Quando o cliente confirma um pedido, o navegador chama `POST /api/pedidos` e a requisição passa por:
 
-## Build e execução
+1. **`routes/pedidoRoutes.js`**: liga o endereço à função certa e aplica as proteções (limite de tentativas, login).
+2. **`controllers/pedidoController.js`**: recebe os dados, chama o service e devolve a resposta. **Não tem regra de negócio.**
+3. **`services/pedidoService.js`**: as regras: confere produtos, calcula preço e frete, baixa o estoque, avisa por e-mail.
+4. **`models/pedidoModel.js`** e **`produtoModel.js`**: o SQL. São os únicos arquivos que falam com o banco.
+5. **`database/`**: o "driver" do banco (`sqliteDriver.js`) escondido atrás de `database.js`.
 
-`npm run build` copia `frontend/` para `public/` e empacota o cliente de upload
-do Vercel Blob. O comando `npm start` executa esse build antes de iniciar o
-servidor.
+Regra de ouro: **cada arquivo cuida de uma coisa só** e nenhum passa de ~300 linhas.
 
-Localmente, a aplicação usa SQLite e pode salvar mídias em `backend/uploads/`.
-Na Vercel, `server.js` expõe o Express como Function, os arquivos de `public/`
-são servidos pelo CDN, o banco é Postgres no Neon e as mídias ficam no Vercel
-Blob. O disco da Function não é armazenamento persistente.
+## Frontend
 
-## Fluxo da API
+Cada página tem um `.html` (só estrutura) e um `.js` com o mesmo assunto (ex.: `carrinho.html` + `carrinho-pagina.js`).
+Arquivos compartilhados: `api.js` (única porta para o servidor), `sessao.js` (login no navegador), `utilidades.js`, `carrinho.js`,
+`conversa.js`, `pedido-comum.js`, `rodape.js`. A **ordem dos `<script>`** no HTML importa (um depende do outro).
+Todo texto vindo do servidor é inserido com `textContent` (nunca `innerHTML`), para ninguém conseguir injetar código.
 
-Uma requisição segue, em geral:
+## Como acrescentar uma funcionalidade (exemplo: cupons de desconto)
 
-1. `backend/routes/` seleciona a rota e aplica autenticação, perfil e limite.
-2. `backend/controllers/` recebe os dados HTTP, chama o serviço e prepara a
-   resposta.
-3. `backend/services/` aplica regras como preço, frete, estoque e transições de
-   pedidos.
-4. `backend/models/` executa consultas por meio de `backend/database/`.
+1. **Banco:** em `database/schema.js`, crie a tabela `cupons` (ou use `adicionarColuna` para tabelas que já existem).
+2. **Model:** `models/cupomModel.js` com as funções de SQL (criar, buscar por código...).
+3. **Service:** `services/cupomService.js` com as regras (validade, valor mínimo). Use-o no `pedidoService.js`.
+4. **Controller + rotas:** `controllers/cupomController.js` e `routes/cupomRoutes.js`; ligue em `routes/index.js`.
+5. **Telas:** um campo no `finalizar.html` e a seção no painel (`admin-cupons.js`, mais uma linha em `SECOES` no `admin-menu.js`).
+6. **Teste:** acrescente um caso em `tests/api.test.js` e atualize `documentacao/api/api.md`.
 
-O schema é criado e atualizado durante a inicialização. As alterações são
-mantidas nos schemas SQLite e Postgres para suportar os dois ambientes.
+## Banco de dados
 
-No frontend, os scripts compartilhados e os scripts de cada página são
-carregados na ordem declarada no HTML; no painel, `admin-menu.js` é carregado
-por último, pois chama as funções das seções.
-
-Para ver as rotas disponíveis, consulte [API](../api/api.md).
+SQLite (um arquivo: `backend/database/leoagents.sqlite`). Para mudar para PostgreSQL ou MySQL no futuro, crie um novo driver em
+`database/` com as mesmas funções (`conectar`, `executar`, `buscarUm`, `buscarTodos`) e acrescente-o no `database/database.js`.
+Os models usam SQL simples, mas alguns trechos (`INSERT ... ON CONFLICT`, `VACUUM INTO` no backup) precisarão de ajuste.
+As mudanças de tabelas ficam no `schema.js` e rodam sozinhas toda vez que o servidor liga (bancos antigos são atualizados sem perder dados).

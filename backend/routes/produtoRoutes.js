@@ -10,6 +10,8 @@ const router = express.Router();
 
 // Públicas: qualquer visitante vê os produtos ativos
 router.get('/', produtoController.listarPublicos);
+
+// Categorias para o filtro da vitrine (precisa vir antes de "/:id")
 router.get('/categorias', produtoController.listarCategorias);
 
 // Carrinho: o navegador manda os ids e recebe os dados atuais (precisa vir antes de "/:id")
@@ -28,17 +30,16 @@ router.use(exigirPerfil('admin'));
 router.post('/', produtoController.criar);
 router.put('/:id', produtoController.atualizar);
 router.delete('/:id', produtoController.excluir);
+router.post('/:id/midias/upload-token', produtoController.gerarTokenMidia);
+router.post('/:id/midias/blob', produtoController.registrarMidiaBlob);
 
-router.post('/:id/midias/upload-token', produtoController.gerarTokenUpload);
-router.post('/:id/midias/blob', produtoController.adicionarMidiaBlob);
-
-if (!process.env.VERCEL) {
-  router.post(
-    '/:id/midias',
-    express.raw({ type: '*/*', limit: regras.maxVideoBytes + 1024 * 1024 }),
-    produtoController.adicionarMidia
-  );
-}
+// Envio de arquivo: o corpo da requisição é o arquivo "cru" (um por vez).
+// express.raw entrega esse corpo como Buffer, até o limite do vídeo.
+router.post(
+  '/:id/midias',
+  express.raw({ type: '*/*', limit: regras.maxVideoBytes + 1024 * 1024 }),
+  produtoController.adicionarMidia
+);
 router.delete('/:id/midias/:midiaId', produtoController.removerMidia);
 
 module.exports = router;

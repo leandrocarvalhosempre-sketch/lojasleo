@@ -1,7 +1,6 @@
 # Dependências (reinstale com npm install)
 node_modules/
-.next/
-public/js/blob-upload.js
+.vercel/
 
 # Segredos: NUNCA vão para o Git
 .env
@@ -13,6 +12,7 @@ backend/database/*.sqlite
 backend/database/*.sqlite-journal
 backend/logs/
 backend/uploads/
+backend/backups/
 
 # Sistema
 .DS_Store

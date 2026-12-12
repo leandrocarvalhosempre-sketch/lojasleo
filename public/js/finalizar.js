@@ -1,7 +1,7 @@
 // finalizar.js - lógica da página "Finalizar pedido": confere o login, deixa escolher
 // entrega ou retirada, mostra o resumo com frete e envia o pedido.
 // O servidor recalcula o total e o frete com os dados dele.
-// Depende de api.js, sessao.js, utilidades.js e carrinho.js.
+// Depende de api.js, sessao.js, utilidades.js, carrinho.js e rodape.js.
 
 const formPedido = document.getElementById('form-pedido');
 const alertaPedido = document.getElementById('alerta');

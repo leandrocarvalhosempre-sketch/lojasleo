@@ -21,7 +21,7 @@ async function autenticar(req, res, next) {
 
     // Busca o usuário no banco: se foi excluído ou mudou de perfil, vale o banco
     const usuario = await usuarioModel.buscarPorId(dadosDoToken.id);
-    if (!usuario) throw new ErroHttp(401, 'Sessão inválida ou expirada');
+    if (!usuario || usuario.perfil === 'excluido') throw new ErroHttp(401, 'Sessão inválida ou expirada');
 
     // Deixa o usuário disponível para os próximos passos da requisição
     req.usuario = usuarioPublico(usuario);

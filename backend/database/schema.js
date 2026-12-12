@@ -30,52 +30,6 @@ async function criarTabelas() {
   // senão os clientes atuais ficariam sem conseguir entrar.
   await adicionarColuna('usuarios', 'email_verificado INTEGER NOT NULL DEFAULT 1');
 
-  // Agentes de IA (cada um aponta para uma pasta dentro de backend/agents)
-  await db.executar(`
-    CREATE TABLE IF NOT EXISTS agentes (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      nome TEXT NOT NULL,
-      descricao TEXT,
-      pasta TEXT NOT NULL UNIQUE,
-      ativo INTEGER NOT NULL DEFAULT 1,
-      criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-    )
-  `);
-
-  // Empresas / potenciais clientes encontrados
-  await db.executar(`
-    CREATE TABLE IF NOT EXISTS empresas (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      usuario_id INTEGER NOT NULL,
-      agente_id INTEGER,
-      nome TEXT NOT NULL,
-      segmento TEXT,
-      cidade TEXT,
-      telefone TEXT,
-      email TEXT,
-      site TEXT,
-      origem TEXT,
-      oportunidade TEXT,
-      criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (usuario_id) REFERENCES usuarios(id),
-      FOREIGN KEY (agente_id) REFERENCES agentes(id)
-    )
-  `);
-
-  // Propostas comerciais geradas para cada empresa
-  await db.executar(`
-    CREATE TABLE IF NOT EXISTS propostas (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      empresa_id INTEGER NOT NULL,
-      usuario_id INTEGER NOT NULL,
-      titulo TEXT NOT NULL,
-      conteudo TEXT NOT NULL,
-      criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (empresa_id) REFERENCES empresas(id),
-      FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
-    )
-  `);
-
   // Pedidos de recuperação de senha (guardamos só o HASH do token, nunca o token)
   await db.executar(`
     CREATE TABLE IF NOT EXISTS recuperacao_senha (
@@ -95,14 +49,10 @@ async function criarTabelas() {
       nome TEXT NOT NULL,
       descricao TEXT,
       preco_centavos INTEGER NOT NULL,
-      categoria TEXT,
-      estoque INTEGER,
       ativo INTEGER NOT NULL DEFAULT 1,
       criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     )
   `);
-  await adicionarColuna('produtos', 'categoria TEXT');
-  await adicionarColuna('produtos', 'estoque INTEGER');
   // Mensagens enviadas pelos clientes no "Fale conosco"
   await db.executar(`
     CREATE TABLE IF NOT EXISTS mensagens (
@@ -162,9 +112,6 @@ async function criarTabelas() {
       usuario_id INTEGER NOT NULL,
       status TEXT NOT NULL DEFAULT 'aguardando_pagamento',
       total_centavos INTEGER NOT NULL,
-      subtotal_centavos INTEGER NOT NULL DEFAULT 0,
-      frete_centavos INTEGER NOT NULL DEFAULT 0,
-      tipo_entrega TEXT NOT NULL DEFAULT 'entrega',
       cliente_nome TEXT NOT NULL,
       cliente_email TEXT NOT NULL,
       entrega_nome TEXT NOT NULL,
@@ -184,9 +131,6 @@ async function criarTabelas() {
       FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
     )
   `);
-  await adicionarColuna('pedidos', 'subtotal_centavos INTEGER NOT NULL DEFAULT 0');
-  await adicionarColuna('pedidos', 'frete_centavos INTEGER NOT NULL DEFAULT 0');
-  await adicionarColuna("pedidos", "tipo_entrega TEXT NOT NULL DEFAULT 'entrega'");
 
   // Itens de cada pedido. Guardam uma CÓPIA do nome e do preço na hora da compra:
   // se o produto mudar de preço ou for excluído, o pedido antigo continua igual.
@@ -202,20 +146,19 @@ async function criarTabelas() {
       FOREIGN KEY (produto_id) REFERENCES produtos(id) ON DELETE SET NULL
     )
   `);
+  // ----- Evolução do banco: colunas e tabelas acrescentadas depois da 1ª versão -----
+  // (adicionarColuna ignora o erro se a coluna já existir)
+  await adicionarColuna('produtos', 'estoque INTEGER'); // nulo = sem controle de estoque
+  await adicionarColuna('produtos', 'categoria TEXT');
+  await adicionarColuna('pedidos', 'frete_centavos INTEGER NOT NULL DEFAULT 0');
+  await adicionarColuna('pedidos', "tipo_entrega TEXT NOT NULL DEFAULT 'entrega'");
+  await adicionarColuna('usuarios', 'termos_aceitos_em TEXT');
 
+  // Configurações da loja (WhatsApp, frete, endereço...): pares chave/valor
   await db.executar(`
-    CREATE TABLE IF NOT EXISTS loja_configuracoes (
-      id INTEGER PRIMARY KEY CHECK (id = 1),
-      whatsapp TEXT,
-      email_contato TEXT,
-      endereco TEXT,
-      horario TEXT,
-      aviso TEXT,
-      razao_social TEXT,
-      cnpj TEXT,
-      frete_fixo_centavos INTEGER NOT NULL DEFAULT 0,
-      frete_gratis_acima_centavos INTEGER,
-      aceita_retirada INTEGER NOT NULL DEFAULT 0
+    CREATE TABLE IF NOT EXISTS configuracoes (
+      chave TEXT PRIMARY KEY,
+      valor TEXT NOT NULL
     )
   `);
 }

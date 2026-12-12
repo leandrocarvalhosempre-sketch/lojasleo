@@ -83,10 +83,7 @@ function confirmarAdicao(botao) {
 // "loja" vem de obterInfoLoja(). O servidor recalcula tudo na hora do pedido.
 function calcularFrete(subtotal, loja) {
   if (!loja) return 0;
-  if (
-    loja.frete_gratis_acima !== null &&
-    Math.round(subtotal * 100) >= Math.round(loja.frete_gratis_acima * 100)
-  ) return 0;
+  if (loja.frete_gratis_acima !== null && subtotal >= loja.frete_gratis_acima) return 0;
   return loja.frete_fixo;
 }
 

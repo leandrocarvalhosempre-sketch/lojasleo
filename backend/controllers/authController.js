@@ -1,6 +1,5 @@
 // Controller de autenticação: recebe a requisição, chama o service e responde.
 // Aqui NÃO ficam regras de negócio (elas estão em services/).
-const config = require('../config');
 const authService = require('../services/authService');
 const verificacaoEmailService = require('../services/verificacaoEmailService');
 
@@ -11,8 +10,8 @@ async function cadastrar(req, res, next) {
     res.status(201).json({
       sucesso: true,
       mensagem: emailEnviado
-        ? 'Cadastro realizado! Enviamos um e-mail para confirmar sua conta.'
-        : 'Cadastro realizado! Confirme seu e-mail para poder entrar.',
+        ? 'Cadastro realizado! Enviamos o e-mail de confirmação.'
+        : 'Cadastro realizado, mas não foi possível enviar o e-mail de confirmação. Tente reenviar pela tela de login; se o problema continuar, contate a loja.',
       usuario,
       emailEnviado,
       tokenDesenvolvimento, // só aparece em desenvolvimento e sem SMTP configurado
@@ -39,7 +38,7 @@ async function reenviarVerificacao(req, res, next) {
     res.json({
       sucesso: true,
       // Mesma mensagem exista o e-mail ou não (segurança)
-      mensagem: 'Se existir uma conta aguardando confirmação, enviamos um novo e-mail.',
+      mensagem: 'Se existir uma conta aguardando confirmação, uma nova tentativa de envio foi feita. Se o e-mail não chegar, contate o suporte da loja.',
       tokenDesenvolvimento,
     });
   } catch (erro) {
@@ -57,40 +56,64 @@ async function login(req, res, next) {
   }
 }
 
-// POST /api/auth/esqueci-senha
+// POST /api/auth/esqueci-senha   corpo: { "email": "..." }
 async function esqueciSenha(req, res, next) {
   try {
-    const token = await authService.solicitarRecuperacao(req.body.email);
-
-    const resposta = {
+    const { tokenDesenvolvimento } = await authService.solicitarRecuperacao(req.body.email);
+    res.json({
       sucesso: true,
       // Mesma mensagem exista o e-mail ou não (segurança)
-      mensagem: 'Se o e-mail estiver cadastrado, enviaremos as instruções.',
-    };
-
-    // Só em desenvolvimento devolvemos o token, pois ainda não há envio deste e-mail
-    if (token && config.ambiente === 'desenvolvimento') {
-      resposta.tokenDesenvolvimento = token;
-    }
-    res.json(resposta);
+      mensagem: 'Se o e-mail estiver cadastrado, enviamos as instruções para criar uma nova senha.',
+      tokenDesenvolvimento, // só aparece em desenvolvimento e sem SMTP configurado
+    });
   } catch (erro) {
     next(erro);
   }
 }
 
-// POST /api/auth/redefinir-senha
+// POST /api/auth/redefinir-senha   corpo: { "token": "...", "novaSenha": "..." }
 async function redefinirSenha(req, res, next) {
   try {
     await authService.redefinirSenha(req.body);
+    res.json({ sucesso: true, mensagem: 'Senha alterada com sucesso. Agora você já pode entrar.' });
+  } catch (erro) {
+    next(erro);
+  }
+}
+
+// GET /api/auth/perfil (logado): devolve quem está logado
+function perfil(req, res) {
+  res.json({ sucesso: true, usuario: req.usuario });
+}
+
+// PATCH /api/auth/perfil (logado)   corpo: { "nome": "..." }
+async function atualizarPerfil(req, res, next) {
+  try {
+    const usuario = await authService.alterarNome(req.usuario.id, req.body.nome);
+    res.json({ sucesso: true, mensagem: 'Nome atualizado', usuario });
+  } catch (erro) {
+    next(erro);
+  }
+}
+
+// POST /api/auth/alterar-senha (logado)   corpo: { "senhaAtual": "...", "novaSenha": "..." }
+async function alterarSenha(req, res, next) {
+  try {
+    await authService.alterarSenha(req.usuario.id, req.body);
     res.json({ sucesso: true, mensagem: 'Senha alterada com sucesso' });
   } catch (erro) {
     next(erro);
   }
 }
 
-// GET /api/auth/perfil (rota protegida): devolve quem está logado
-function perfil(req, res) {
-  res.json({ sucesso: true, usuario: req.usuario });
+// DELETE /api/auth/conta (logado)   corpo: { "senha": "..." }
+async function excluirConta(req, res, next) {
+  try {
+    await authService.excluirConta(req.usuario.id, req.body.senha);
+    res.json({ sucesso: true, mensagem: 'Conta excluída' });
+  } catch (erro) {
+    next(erro);
+  }
 }
 
 module.exports = {
@@ -101,4 +124,7 @@ module.exports = {
   esqueciSenha,
   redefinirSenha,
   perfil,
+  atualizarPerfil,
+  alterarSenha,
+  excluirConta,
 };

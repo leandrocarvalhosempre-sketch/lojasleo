@@ -18,7 +18,9 @@ function tratarErros(erro, req, res, next) {
   const esconder = status >= 500 && config.ambiente === 'producao';
 
   // O Express avisa "arquivo grande demais" em inglês: traduzimos
-  let mensagem = erro.type === 'entity.too.large' ? 'Arquivo grande demais' : erro.message;
+  let mensagem = erro.message;
+  if (erro.type === 'entity.too.large') mensagem = 'Arquivo grande demais';
+  if (erro.type === 'entity.parse.failed') mensagem = 'Dados inválidos na requisição';
   if (esconder) mensagem = 'Erro interno do servidor';
 
   res.status(status).json({ sucesso: false, mensagem, codigo: erro.codigo });

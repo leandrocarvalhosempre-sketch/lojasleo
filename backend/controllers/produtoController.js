@@ -13,14 +13,13 @@ function lerId(valor) {
 // GET /api/produtos (público): produtos ativos para a loja
 async function listarPublicos(req, res, next) {
   try {
-    const busca = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 100) : '';
-    const categoria = typeof req.query.categoria === 'string' ? req.query.categoria.trim().slice(0, 80) : '';
-    res.json({ sucesso: true, produtos: await produtoService.listarPublicos({ busca, categoria }) });
+    res.json({ sucesso: true, produtos: await produtoService.listarPublicos(req.query || {}) });
   } catch (erro) {
     next(erro);
   }
 }
 
+// GET /api/produtos/categorias (público): categorias para o filtro da vitrine
 async function listarCategorias(req, res, next) {
   try {
     res.json({ sucesso: true, categorias: await produtoService.listarCategorias() });
@@ -97,22 +96,22 @@ async function adicionarMidia(req, res, next) {
   }
 }
 
-async function gerarTokenUpload(req, res, next) {
+async function gerarTokenMidia(req, res, next) {
   try {
-    const resposta = await midiaService.gerarTokenUpload(
+    const resultado = await midiaService.gerarTokenUpload(
       lerId(req.params.id),
-      req,
-      req.body
+      req.body,
+      req
     );
-    res.json(resposta);
+    res.json(resultado);
   } catch (erro) {
     next(erro);
   }
 }
 
-async function adicionarMidiaBlob(req, res, next) {
+async function registrarMidiaBlob(req, res, next) {
   try {
-    const midia = await midiaService.adicionarBlob(
+    const midia = await midiaService.registrarBlob(
       lerId(req.params.id),
       req.body
     );
@@ -142,7 +141,7 @@ module.exports = {
   atualizar,
   excluir,
   adicionarMidia,
-  gerarTokenUpload,
-  adicionarMidiaBlob,
+  gerarTokenMidia,
+  registrarMidiaBlob,
   removerMidia,
 };

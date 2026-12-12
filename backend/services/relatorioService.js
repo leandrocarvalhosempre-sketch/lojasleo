@@ -1,133 +1,160 @@
-const ErroHttp = require('../utils/erroHttp');
-const relatorioModel = require('../models/relatorioModel');
+// Relatórios de vendas para o painel do admin e exportação em CSV.
+// Considera "venda" os pedidos com pagamento confirmado (pago, enviado ou entregue).
+const { gerarCsv } = require('../utils/csv');
+const pedidoModel = require('../models/pedidoModel');
+const usuarioModel = require('../models/usuarioModel');
+const pedidoService = require('./pedidoService');
 
-const DIAS_PERMITIDOS = [7, 30, 90, 365];
-const STATUS_CONFIRMADOS = new Set(['pago', 'enviado', 'entregue']);
+const PERIODOS = [7, 30, 90, 365]; // dias aceitos
+const STATUS_COM_RECEITA = ['pago', 'enviado', 'entregue'];
+const TODOS_STATUS = ['aguardando_pagamento', 'pago', 'enviado', 'entregue', 'cancelado'];
+const NOMES_STATUS = {
+  aguardando_pagamento: 'Aguardando pagamento',
+  pago: 'Pago',
+  enviado: 'Enviado',
+  entregue: 'Entregue',
+  cancelado: 'Cancelado',
+};
+const FUSO = 'America/Sao_Paulo'; // os dias do relatório seguem o horário de Brasília
 
-function inicioPeriodo(dias) {
-  const data = new Date();
-  data.setUTCHours(0, 0, 0, 0);
-  data.setUTCDate(data.getUTCDate() - dias + 1);
-  return data.toISOString().slice(0, 10) + ' 00:00:00';
+// Aceita só os períodos permitidos (o padrão é 30 dias)
+function normalizarDias(valor) {
+  const dias = Number(valor);
+  return PERIODOS.includes(dias) ? dias : 30;
 }
 
-function dataDoPedido(texto) {
-  if (texto instanceof Date) return texto;
-  const normalizado = String(texto).replace(' ', 'T');
-  const data = new Date(/[zZ]|[+-]\d\d(?::?\d\d)?$/.test(normalizado) ? normalizado : normalizado + 'Z');
-  if (Number.isNaN(data.getTime())) throw new Error('Data inválida encontrada em um pedido');
-  return data;
+// Data de início do período, no formato do banco ("AAAA-MM-DD HH:MM:SS", UTC)
+function desdeSql(dias) {
+  return new Date(Date.now() - dias * 86400000).toISOString().slice(0, 19).replace('T', ' ');
 }
 
-function chavePeriodo(data, agrupamento) {
-  const dia = data.toISOString().slice(0, 10);
+// Converte a data do banco (UTC) em dia local "AAAA-MM-DD"
+function diaLocal(dataSql) {
+  const data = new Date(String(dataSql).replace(' ', 'T') + 'Z');
+  return data.toLocaleDateString('sv-SE', { timeZone: FUSO });
+}
+
+// Soma dias a um dia "AAAA-MM-DD" (usa meio-dia para fugir de problemas de horário)
+function somarDias(dia, quantidade) {
+  const data = new Date(dia + 'T12:00:00Z');
+  data.setUTCDate(data.getUTCDate() + quantidade);
+  return data.toISOString().slice(0, 10);
+}
+
+// Em qual grupo o dia entra: o próprio dia, a semana (começa na segunda) ou o mês
+function chaveDoGrupo(dia, agrupamento) {
   if (agrupamento === 'mes') return dia.slice(0, 7);
   if (agrupamento === 'semana') {
-    const semana = new Date(data);
-    semana.setUTCDate(semana.getUTCDate() - ((semana.getUTCDay() + 6) % 7));
-    return semana.toISOString().slice(0, 10);
+    const diaDaSemana = (new Date(dia + 'T12:00:00Z').getUTCDay() + 6) % 7; // segunda = 0
+    return somarDias(dia, -diaDaSemana);
   }
   return dia;
 }
 
-function serieInicial(inicio, fim, agrupamento) {
-  const grupos = new Map();
-  const data = new Date(inicio.replace(' ', 'T') + 'Z');
-  data.setUTCHours(0, 0, 0, 0);
-  const ultimoDia = new Date(fim);
-  ultimoDia.setUTCHours(0, 0, 0, 0);
-  while (data <= ultimoDia) {
-    const chave = chavePeriodo(data, agrupamento);
-    if (!grupos.has(chave)) grupos.set(chave, 0);
-    data.setUTCDate(data.getUTCDate() + 1);
+// Resumo de vendas de um período
+async function vendas(diasPedidos) {
+  const dias = normalizarDias(diasPedidos);
+  const agrupamento = dias <= 30 ? 'dia' : dias <= 90 ? 'semana' : 'mes';
+  const pedidos = await pedidoService.comItens(await pedidoModel.listarDesde(desdeSql(dias)));
+
+  const porStatus = Object.fromEntries(TODOS_STATUS.map((s) => [s, 0]));
+  pedidos.forEach((p) => {
+    porStatus[p.status] += 1;
+  });
+  const vendidos = pedidos.filter((p) => STATUS_COM_RECEITA.includes(p.status));
+  const receitaCentavos = vendidos.reduce((soma, p) => soma + Math.round(p.total * 100), 0);
+
+  // Série: todos os grupos do período, mesmo os sem vendas
+  const serie = new Map();
+  const hoje = new Date().toLocaleDateString('sv-SE', { timeZone: FUSO });
+  for (let i = dias - 1; i >= 0; i -= 1) {
+    const chave = chaveDoGrupo(somarDias(hoje, -i), agrupamento);
+    if (!serie.has(chave)) serie.set(chave, { chave, pedidos: 0, receitaCentavos: 0 });
   }
-  return grupos;
-}
-
-function escaparCsv(valor) {
-  let texto = String(valor === null || valor === undefined ? '' : valor);
-  if (/^[\s]*[=+\-@]/.test(texto)) texto = "'" + texto;
-  return '"' + texto.replace(/"/g, '""') + '"';
-}
-
-async function obter(dias) {
-  const periodo = Number(dias);
-  if (!DIAS_PERMITIDOS.includes(periodo)) {
-    throw new ErroHttp(400, 'Período inválido. Escolha 7, 30, 90 ou 365 dias.');
-  }
-  const inicio = inicioPeriodo(periodo);
-  const agora = new Date();
-  const agrupamento = periodo <= 7 ? 'dia' : periodo <= 90 ? 'semana' : 'mes';
-  const pedidos = await relatorioModel.listarPedidosDesde(inicio);
-  const serie = serieInicial(inicio, agora, agrupamento);
-  const porStatus = {};
-  let receitaCentavos = 0;
-  let vendas = 0;
-
-  for (const pedido of pedidos) {
-    porStatus[pedido.status] = (porStatus[pedido.status] || 0) + 1;
-    if (STATUS_CONFIRMADOS.has(pedido.status)) {
-      vendas += 1;
-      receitaCentavos += Number(pedido.total_centavos);
-      const chave = chavePeriodo(dataDoPedido(pedido.criado_em), agrupamento);
-      serie.set(chave, (serie.get(chave) || 0) + Number(pedido.total_centavos));
+  vendidos.forEach((p) => {
+    const grupo = serie.get(chaveDoGrupo(diaLocal(p.criado_em), agrupamento));
+    if (grupo) {
+      grupo.pedidos += 1;
+      grupo.receitaCentavos += Math.round(p.total * 100);
     }
-  }
+  });
 
-  const itens = await relatorioModel.listarItensConfirmadosDesde(inicio);
-  const top = new Map();
-  for (const item of itens) {
-    const atual = top.get(item.nome_produto) || { nome: item.nome_produto, quantidade: 0, receitaCentavos: 0 };
-    atual.quantidade += Number(item.quantidade);
-    atual.receitaCentavos += Number(item.preco_centavos) * Number(item.quantidade);
-    top.set(item.nome_produto, atual);
-  }
+  // Produtos mais vendidos (usa o nome gravado no pedido)
+  const produtos = new Map();
+  vendidos.forEach((p) =>
+    p.itens.forEach((item) => {
+      const atual = produtos.get(item.nome) || { nome: item.nome, quantidade: 0, receitaCentavos: 0 };
+      atual.quantidade += item.quantidade;
+      atual.receitaCentavos += Math.round(item.subtotal * 100);
+      produtos.set(item.nome, atual);
+    })
+  );
+  const topProdutos = [...produtos.values()]
+    .sort((a, b) => b.quantidade - a.quantidade || b.receitaCentavos - a.receitaCentavos)
+    .slice(0, 10)
+    .map((t) => ({ nome: t.nome, quantidade: t.quantidade, receita: t.receitaCentavos / 100 }));
 
   return {
-    dias: periodo,
+    dias,
     agrupamento,
-    receita: receitaCentavos / 100,
-    vendas,
-    ticket_medio: vendas ? receitaCentavos / vendas / 100 : 0,
     pedidos: pedidos.length,
-    clientes_novos: await relatorioModel.contarClientesNovosDesde(inicio),
+    vendas: vendidos.length,
+    receita: receitaCentavos / 100,
+    ticket_medio: vendidos.length ? receitaCentavos / vendidos.length / 100 : 0,
     por_status: porStatus,
-    serie: [...serie].map(([chave, receita]) => ({ chave, receita: receita / 100 })),
-    top_produtos: [...top.values()]
-      .sort((a, b) => b.quantidade - a.quantidade)
-      .slice(0, 10)
-      .map((item) => ({
-        nome: item.nome,
-        quantidade: item.quantidade,
-        receita: item.receitaCentavos / 100,
-      })),
+    serie: [...serie.values()].map((g) => ({ chave: g.chave, pedidos: g.pedidos, receita: g.receitaCentavos / 100 })),
+    top_produtos: topProdutos,
+    clientes_novos: await usuarioModel.contarDesde(desdeSql(dias)),
   };
 }
 
-async function gerarCsv(dias) {
-  const periodo = Number(dias);
-  if (!DIAS_PERMITIDOS.includes(periodo)) {
-    throw new ErroHttp(400, 'Período inválido. Escolha 7, 30, 90 ou 365 dias.');
-  }
-  const pedidos = await relatorioModel.listarPedidosDesde(inicioPeriodo(periodo));
-  const linhas = [[
-    'Pedido', 'Data', 'Status', 'Cliente', 'E-mail', 'Entrega', 'Subtotal', 'Frete', 'Total',
-  ]];
-
-  for (const pedido of pedidos) {
-    linhas.push([
-      pedido.id,
-      pedido.criado_em,
-      pedido.status,
-      pedido.cliente_nome,
-      pedido.cliente_email,
-      pedido.tipo_entrega === 'retirada' ? 'Retirada' : 'Entrega',
-      (Number(pedido.subtotal_centavos) / 100).toFixed(2),
-      (Number(pedido.frete_centavos) / 100).toFixed(2),
-      (Number(pedido.total_centavos) / 100).toFixed(2),
-    ]);
-  }
-  return '\uFEFF' + linhas.map((linha) => linha.map(escaparCsv).join(';')).join('\r\n');
+// Dinheiro no formato do Excel brasileiro: 79,90
+function dinheiro(valor) {
+  return valor.toFixed(2).replace('.', ',');
 }
 
-module.exports = { obter, gerarCsv };
+// Gera o CSV com todos os pedidos do período (uma linha por pedido)
+async function pedidosCsv(diasPedidos) {
+  const dias = normalizarDias(diasPedidos);
+  const pedidos = await pedidoService.comItens(await pedidoModel.listarDesde(desdeSql(dias)));
+
+  const linhas = pedidos.map((p) => ({
+    id: p.id,
+    data: new Date(p.criado_em.replace(' ', 'T') + 'Z').toLocaleString('pt-BR', {
+      timeZone: FUSO, dateStyle: 'short', timeStyle: 'short',
+    }),
+    status: NOMES_STATUS[p.status] || p.status,
+    cliente: p.cliente.nome,
+    email: p.cliente.email,
+    telefone: p.entrega.telefone,
+    itens: p.itens.map((i) => `${i.quantidade}x ${i.nome}`).join(' | '),
+    subtotal: dinheiro(p.subtotal),
+    frete: dinheiro(p.frete),
+    total: dinheiro(p.total),
+    entrega: p.tipo_entrega === 'retirada' ? 'Retirada na loja' : 'Entrega',
+    endereco:
+      p.tipo_entrega === 'retirada'
+        ? ''
+        : `${p.entrega.logradouro}, ${p.entrega.numero} - ${p.entrega.bairro}, ${p.entrega.cidade}/${p.entrega.uf} - CEP ${p.entrega.cep}`,
+    rastreio: p.codigo_rastreio || '',
+  }));
+
+  const colunas = [
+    { titulo: 'Pedido', campo: 'id' },
+    { titulo: 'Data', campo: 'data' },
+    { titulo: 'Status', campo: 'status' },
+    { titulo: 'Cliente', campo: 'cliente' },
+    { titulo: 'E-mail', campo: 'email' },
+    { titulo: 'Telefone', campo: 'telefone' },
+    { titulo: 'Itens', campo: 'itens' },
+    { titulo: 'Subtotal (R$)', campo: 'subtotal' },
+    { titulo: 'Frete (R$)', campo: 'frete' },
+    { titulo: 'Total (R$)', campo: 'total' },
+    { titulo: 'Tipo de entrega', campo: 'entrega' },
+    { titulo: 'Endereço', campo: 'endereco' },
+    { titulo: 'Rastreio', campo: 'rastreio' },
+  ];
+  return { dias, csv: gerarCsv(linhas, colunas) };
+}
+
+module.exports = { vendas, pedidosCsv };

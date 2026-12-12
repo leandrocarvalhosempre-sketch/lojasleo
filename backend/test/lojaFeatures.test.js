@@ -4,7 +4,6 @@ const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
 const { after, before, test } = require('node:test');
-const sqlite3 = require('sqlite3').verbose();
 
 const diretorioTemporario = fs.mkdtempSync(path.join(os.tmpdir(), 'lojasleo-test-'));
 process.env.VERCEL = '1';
@@ -21,48 +20,9 @@ const servidor = http.createServer(app);
 let baseUrl;
 
 before(async () => {
-  const bancoLegado = new sqlite3.Database(process.env.DB_ARQUIVO);
-  const executar = (sql) =>
-    new Promise((resolve, reject) => {
-      bancoLegado.run(sql, (erro) => (erro ? reject(erro) : resolve()));
-    });
-  await executar(`
-    CREATE TABLE produtos (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      nome TEXT NOT NULL,
-      descricao TEXT,
-      preco_centavos INTEGER NOT NULL,
-      ativo INTEGER NOT NULL DEFAULT 1,
-      criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-    )
-  `);
-  await executar(`
-    CREATE TABLE pedidos (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      usuario_id INTEGER NOT NULL,
-      status TEXT NOT NULL DEFAULT 'aguardando_pagamento',
-      total_centavos INTEGER NOT NULL,
-      cliente_nome TEXT NOT NULL,
-      cliente_email TEXT NOT NULL,
-      entrega_nome TEXT NOT NULL,
-      entrega_telefone TEXT NOT NULL,
-      entrega_cep TEXT NOT NULL,
-      entrega_logradouro TEXT NOT NULL,
-      entrega_numero TEXT NOT NULL,
-      entrega_complemento TEXT,
-      entrega_bairro TEXT NOT NULL,
-      entrega_cidade TEXT NOT NULL,
-      entrega_uf TEXT NOT NULL,
-      observacoes TEXT,
-      codigo_rastreio TEXT,
-      pago_em TEXT,
-      criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-      atualizado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-    )
-  `);
-  await new Promise((resolve, reject) => {
-    bancoLegado.close((erro) => (erro ? reject(erro) : resolve()));
-  });
+  await db.conectar();
+  await require('../database/schema').criarTabelas();
+  await require('../services/adminService').garantirAdmin();
   await new Promise((resolve) => servidor.listen(0, '127.0.0.1', resolve));
   baseUrl = `http://127.0.0.1:${servidor.address().port}`;
 });
@@ -113,7 +73,7 @@ test('configura loja, estoque, entrega e relatórios', async () => {
         horario: '9h às 18h',
         aviso: 'Bem-vindo',
         razao_social: 'Loja de teste',
-        cnpj: '123',
+        cnpj: '12345678000195',
         frete_fixo: 6,
         frete_gratis_acima: 100,
         aceita_retirada: true,
@@ -232,7 +192,7 @@ test('configura loja, estoque, entrega e relatórios', async () => {
       horario: '9h às 18h',
       aviso: 'Bem-vindo',
       razao_social: 'Loja de teste',
-      cnpj: '123',
+      cnpj: '12345678000195',
       frete_fixo: 6,
       frete_gratis_acima: 50,
       aceita_retirada: true,
@@ -303,5 +263,5 @@ test('configura loja, estoque, entrega e relatórios', async () => {
   assert.match(csv.corpo, /"Pedido";"Data";"Status"/);
   const semAcesso = await requisitar('/api/relatorios/vendas?dias=7', {}, 401);
   assert.equal(semAcesso.corpo.sucesso, false);
-  await requisitar('/api/relatorios/vendas?dias=14', { headers: cabecalhosAdmin }, 400);
+  await requisitar('/api/relatorios/vendas?dias=14', { headers: cabecalhosAdmin }, 200);
 });

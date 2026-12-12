@@ -33,6 +33,10 @@ function buscarPorId(id) {
   return db.buscarUm('SELECT * FROM produto_midias WHERE id = ?', [id]);
 }
 
+function buscarPorArquivo(arquivo) {
+  return db.buscarUm('SELECT * FROM produto_midias WHERE arquivo = ?', [arquivo]);
+}
+
 // Conta quantas imagens e quantos vídeos o produto já tem
 async function contarPorTipo(produtoId) {
   const linha = await db.buscarUm(
@@ -55,6 +59,7 @@ module.exports = {
   listarPorProduto,
   listarPorProdutos,
   buscarPorId,
+  buscarPorArquivo,
   contarPorTipo,
   excluir,
 };

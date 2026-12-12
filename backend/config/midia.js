@@ -7,8 +7,11 @@ const path = require('path');
 const MB = 1024 * 1024;
 
 module.exports = {
-  // Pasta usada apenas no desenvolvimento local; Vercel usa Blob.
-  pastaUploads: path.resolve(__dirname, '..', 'uploads'),
+  // Pasta onde os arquivos enviados ficam guardados no servidor
+  // (PASTA_UPLOADS só é usada nos testes automáticos, para não misturar com os arquivos reais)
+  pastaUploads: process.env.PASTA_UPLOADS
+    ? path.resolve(process.env.PASTA_UPLOADS)
+    : path.resolve(__dirname, '..', 'uploads'),
   // Endereço público dos arquivos (ex: /uploads/abc123.jpg)
   urlBase: '/uploads/',
 

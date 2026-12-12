@@ -48,6 +48,7 @@ window.uploadProductMedia = async (productId, arquivo, token) => {
   });
 
   return {
+    productId: Number(productId),
     url: blob.url,
     pathname: blob.pathname,
     contentType: blob.contentType,

@@ -3,17 +3,17 @@
 // sites, páginas dentro de iframes de terceiros, adivinhação de tipo de arquivo...).
 const config = require('../config');
 
-// Bootstrap usa cdn.jsdelivr.net; imagens e uploads de produtos usam Vercel Blob.
-// Mantenha esta política alinhada aos headers em vercel.json, que cobrem arquivos
-// estáticos servidos diretamente pelo CDN.
+// Política de conteúdo: o site só carrega scripts, estilos e arquivos dele mesmo,
+// além do Bootstrap (cdn.jsdelivr.net). Se algum dia o site usar outro serviço
+// externo (ex: Google Fonts), ele precisa ser liberado aqui.
 const POLITICA_CONTEUDO = [
   "default-src 'self'",
   "script-src 'self' https://cdn.jsdelivr.net",
   "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
-  "img-src 'self' data: blob: https://*.public.blob.vercel-storage.com",
-  "media-src 'self' blob: https://*.public.blob.vercel-storage.com",
+  "img-src 'self' data:",
+  "media-src 'self' blob:", // blob: permite o painel conferir a duração do vídeo antes de enviar
   "font-src 'self' https://cdn.jsdelivr.net data:",
-  "connect-src 'self' https://blob.vercel-storage.com https://*.blob.vercel-storage.com",
+  "connect-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

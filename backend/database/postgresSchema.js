@@ -8,8 +8,10 @@ const comandos = [
     senha_hash TEXT NOT NULL,
     perfil TEXT NOT NULL DEFAULT 'usuario',
     email_verificado INTEGER NOT NULL DEFAULT 0,
+    termos_aceitos_em TEXT,
     criado_em TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
   )`,
+  `ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS termos_aceitos_em TEXT`,
   `CREATE TABLE IF NOT EXISTS agentes (
     id SERIAL PRIMARY KEY,
     nome TEXT NOT NULL,
@@ -141,6 +143,11 @@ const comandos = [
     frete_fixo_centavos INTEGER NOT NULL DEFAULT 0,
     frete_gratis_acima_centavos INTEGER,
     aceita_retirada INTEGER NOT NULL DEFAULT 0
+  )`,
+  `CREATE TABLE IF NOT EXISTS configuracoes (
+    id SERIAL PRIMARY KEY,
+    chave TEXT NOT NULL UNIQUE,
+    valor TEXT NOT NULL
   )`,
 ];
 

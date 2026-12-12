@@ -1,18 +1,11 @@
 // Carrega as variáveis do arquivo .env para process.env
-const path = require('path');
-require('dotenv').config({ path: path.resolve(__dirname, '..', '.env') });
+require('dotenv').config();
 
-const ambiente =
-  process.env.AMBIENTE || (process.env.VERCEL ? 'producao' : 'desenvolvimento');
+const ambiente = process.env.AMBIENTE || 'desenvolvimento';
 
 // Em produção é proibido usar o segredo padrão: seria uma falha de segurança
-if (
-  ambiente === 'producao' &&
-  (!process.env.JWT_SEGREDO ||
-    process.env.JWT_SEGREDO === 'segredo-apenas-para-desenvolvimento' ||
-    process.env.JWT_SEGREDO === 'troque-este-segredo-por-um-texto-longo-e-aleatorio')
-) {
-  throw new Error('Defina um JWT_SEGREDO forte antes de rodar em produção.');
+if (ambiente === 'producao' && !process.env.JWT_SEGREDO) {
+  throw new Error('Defina JWT_SEGREDO no .env antes de rodar em produção.');
 }
 
 // Objeto com todas as configurações do sistema.
@@ -21,19 +14,12 @@ const config = {
   porta: process.env.PORTA || 3000,
   ambiente,
 
-  // SQLite localmente e Postgres persistente na Vercel.
-  dbClient: process.env.DB_CLIENT || (process.env.VERCEL ? 'postgres' : 'sqlite'),
+  // Qual banco usar: 'sqlite' (desenvolvimento), futuramente 'postgres' ou 'mysql'
+  dbClient: process.env.DB_CLIENT || 'sqlite',
+  databaseUrl: process.env.DATABASE_URL || process.env.DATABASE_URL_UNPOOLED || '',
 
   // Onde fica o arquivo do SQLite (relativo à pasta backend)
   dbArquivo: process.env.DB_ARQUIVO || 'database/leoagents.sqlite',
-  databaseUrl:
-    process.env.DATABASE_URL ||
-    process.env.DATABASE_URL_UNPOOLED ||
-    '',
-  blobToken: process.env.BLOB_READ_WRITE_TOKEN || '',
-  blobConfigurado: Boolean(
-    process.env.BLOB_READ_WRITE_TOKEN || process.env.BLOB_STORE_ID
-  ),
 
   // Autenticação (JWT)
   jwtSegredo: process.env.JWT_SEGREDO || 'segredo-apenas-para-desenvolvimento',
@@ -47,6 +33,10 @@ const config = {
 
   // Endereço público do site (usado nos links enviados por e-mail)
   urlSite: (process.env.URL_SITE || `http://localhost:${process.env.PORTA || 3000}`).replace(/\/$/, ''),
+
+  // Use CONFIAR_PROXY=1 quando o site roda atrás de um proxy/hospedagem (Render, Nginx...):
+  // assim o servidor enxerga o IP verdadeiro do visitante (necessário para os limites de tentativas).
+  confiarProxy: process.env.CONFIAR_PROXY === '1',
 
   // Conta do administrador (criada automaticamente ao ligar o servidor)
   adminNome: process.env.ADMIN_NOME || 'Administrador',

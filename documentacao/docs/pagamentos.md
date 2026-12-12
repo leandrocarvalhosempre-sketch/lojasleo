@@ -1,29 +1,22 @@
-# Pagamentos
+# Pagamentos: como está hoje e como evoluir
 
-## Funcionamento atual
+## Hoje (sem integração)
+1. O cliente faz o pedido → status **aguardando pagamento**.
+2. Você combina o pagamento com ele (Pix, link de pagamento, mensagem no site ou WhatsApp).
+3. Quando o dinheiro cai na sua conta, em **Painel → Pedidos → Confirmar pagamento** (status **pago**).
+   Confira sempre no app do banco, nunca por print de comprovante.
+4. Depois: marcar como enviado (com código de rastreio) e entregue. O cliente é avisado por e-mail a cada passo.
 
-A loja não possui integração com gateway de pagamento. O pedido é criado com
-status `aguardando_pagamento`; cliente e loja combinam como pagar. Depois de
-confirmar o recebimento diretamente no serviço financeiro, o administrador
-marca o pedido como `pago` no painel.
+## Próximos passos
+1. **MEI** (gratuito, no portal gov.br/mei): destrava conta PJ e as credenciais de produção de quem recebe pagamentos.
+   Confira no portal a lista de atividades permitidas e o limite anual de faturamento.
+2. **Pix com "copia e cola"** (sem API): mostrar a chave e o valor na tela do pedido; você ainda confirma à mão.
+3. **Mercado Pago (Checkout)**: o cliente paga no ambiente do Mercado Pago; o Mercado Pago avisa o seu servidor (webhook) e o pedido
+   vira **pago** sozinho. Precisa de site com HTTPS (o aviso não funciona em `localhost`) e das credenciais da sua conta.
 
-Não confirme pagamento com base apenas em comprovante ou redirecionamento do
-navegador. Confira a transação na conta da loja. Depois, atualize o pedido para
-`enviado` e, quando entregue, para `entregue`. O cliente pode cancelar enquanto
-o pedido ainda aguarda pagamento; ao cancelar, o estoque é reposto.
-
-## Uma futura integração
-
-Uma integração com Pix ou gateway exige implementação e testes próprios. O
-fluxo deve:
-
-1. Criar a cobrança no servidor usando o valor calculado pelo backend.
-2. Guardar o identificador do pagamento e relacioná-lo ao pedido.
-3. Validar a assinatura dos webhooks do provedor antes de alterar o pedido.
-4. Processar notificações de forma idempotente e permitir apenas transições de
-   status válidas.
-5. Guardar credenciais em variáveis de ambiente, nunca no navegador ou no Git.
-6. Testar primeiro no ambiente de sandbox do provedor.
-
-Não existe atualmente rota de webhook nem variável de ambiente de gateway
-configurada no projeto.
+## Onde encaixar no código
+- Crie `services/pagamentos/mercadoPagoService.js` (um arquivo por provedor, como combinado no início do projeto).
+- Crie uma rota pública `POST /api/webhooks/mercadopago` que **confere a assinatura** do aviso e chama
+  `pedidoService.mudarStatus(pedidoId, { status: 'pago' })` (o mesmo caminho que o botão do painel usa, inclusive o e-mail ao cliente).
+- Guarde as credenciais só no `.env` (ex.: `MERCADOPAGO_ACCESS_TOKEN`), nunca no código.
+- Nunca confie no valor que o navegador manda: o total já é calculado pelo servidor em `pedidoService.criar`.

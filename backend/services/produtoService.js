@@ -11,17 +11,18 @@ function paraCentavos(reais) {
 }
 
 // Monta o produto como o frontend vai receber (preço de volta em reais).
-// "capa" é a primeira imagem (a que aparece na vitrine).
+// "capa" é a primeira imagem. "esgotado" vale quando o produto controla estoque e acabou.
 function formatar(produto, midias = []) {
   const capa = midias.find((m) => m.tipo === 'imagem');
+  const controlaEstoque = produto.estoque !== null && produto.estoque !== undefined;
   return {
     id: produto.id,
     nome: produto.nome,
     descricao: produto.descricao,
+    categoria: produto.categoria,
     preco: produto.preco_centavos / 100,
-    categoria: produto.categoria || '',
-    estoque: produto.estoque === null || produto.estoque === undefined ? null : Number(produto.estoque),
-    esgotado: produto.estoque !== null && produto.estoque !== undefined && Number(produto.estoque) <= 0,
+    estoque: controlaEstoque ? produto.estoque : null,
+    esgotado: controlaEstoque && produto.estoque <= 0,
     ativo: produto.ativo === 1,
     capa: capa ? capa.url : null,
     midias,
@@ -40,25 +41,29 @@ function prepararDados(dados) {
   const erro = validarProduto(dados);
   if (erro) throw new ErroHttp(400, erro);
 
+  const semEstoque = dados.estoque === undefined || dados.estoque === null || dados.estoque === '';
+  const categoria = typeof dados.categoria === 'string' ? dados.categoria.trim() : '';
+
   return {
     nome: dados.nome.trim(),
     descricao: typeof dados.descricao === 'string' ? dados.descricao.trim() : null,
     precoCentavos: paraCentavos(dados.preco),
-    categoria: typeof dados.categoria === 'string' ? dados.categoria.trim() : '',
-    estoque: dados.estoque === null || dados.estoque === undefined || dados.estoque === ''
-      ? null
-      : Number(dados.estoque),
+    estoque: semEstoque ? null : dados.estoque,
+    categoria: categoria || null,
     ativo: dados.ativo !== false,
   };
 }
 
-// Lista para clientes (só ativos)
-async function listarPublicos(filtros) {
-  return formatarLista(await produtoModel.listarAtivos(filtros));
+// Lista para clientes (só ativos). Filtros opcionais: ?q=texto e ?categoria=nome
+async function listarPublicos(filtros = {}) {
+  const busca = typeof filtros.q === 'string' ? filtros.q.trim().slice(0, 80) : '';
+  const categoria = typeof filtros.categoria === 'string' ? filtros.categoria.trim().slice(0, 40) : '';
+  return formatarLista(await produtoModel.listarAtivos({ busca, categoria }));
 }
 
-async function listarCategorias() {
-  return (await produtoModel.listarCategoriasAtivas()).map((linha) => linha.categoria);
+// Categorias que aparecem como filtro na vitrine
+function listarCategorias() {
+  return produtoModel.listarCategorias();
 }
 
 // Lista para o admin (todos)
@@ -67,7 +72,7 @@ async function listarTodos() {
 }
 
 // Produtos do carrinho: recebe os ids guardados no navegador e devolve os dados ATUAIS
-// (preço, nome, capa). Produtos ocultos ou excluídos simplesmente não voltam.
+// (preço, nome, capa, estoque). Produtos ocultos ou excluídos simplesmente não voltam.
 async function listarPorIds(ids) {
   if (!Array.isArray(ids) || ids.length > 50) {
     throw new ErroHttp(400, 'Lista de produtos inválida');

@@ -3,6 +3,7 @@ const ErroHttp = require('../utils/erroHttp');
 const { validarMensagem, validarTextoResposta } = require('../utils/validacao');
 const mensagemModel = require('../models/mensagemModel');
 const respostaModel = require('../models/respostaModel');
+const avisoService = require('./avisoService');
 
 // Monta uma resposta como o frontend vai receber
 function formatarResposta(r) {
@@ -59,6 +60,7 @@ async function enviar(usuario, dados) {
     assunto: typeof dados.assunto === 'string' ? dados.assunto.trim() : null,
     texto: dados.texto.trim(),
   });
+  await avisoService.mensagemParaAdmin({ nome: usuario.nome, assunto: dados.assunto });
 }
 
 // ---------- Admin ----------
@@ -80,6 +82,7 @@ async function responderComoAdmin(mensagemId, texto) {
 
   await respostaModel.criar({ mensagemId, autor: 'admin', texto: texto.trim() });
   await mensagemModel.marcarLida(mensagemId, true);
+  await avisoService.respostaParaCliente({ nome: mensagem.nome, email: mensagem.email });
 }
 
 // Marca como lida/não lida
@@ -119,6 +122,7 @@ async function responderComoCliente(usuarioId, mensagemId, texto) {
 
   await respostaModel.criar({ mensagemId, autor: 'cliente', texto: texto.trim() });
   await mensagemModel.marcarLida(mensagemId, false);
+  await avisoService.mensagemParaAdmin({ nome: mensagem.nome, assunto: mensagem.assunto });
 }
 
 // Quantas respostas da loja o cliente ainda não viu (para o aviso no menu)
